@@ -49,7 +49,7 @@ public class PinpointOdometryOpMode extends LinearOpMode {
      */
     public static GoBildaPinpointDriver setUp(HardwareMap hardwareMap) {
         // 1. Map the Pinpoint (plug into I2C Port 1, 2, or 3 — NOT Port 0)
-        GoBildaPinpointDriver odo = hardwareMap.get(GoBildaPinpointDriver.class, "odo");
+        GoBildaPinpointDriver odo = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
 
         // 2. Set pod offsets from the center of your robot (in millimeters)
         // xOffset: sideways distance of the forward pod (Left is +, Right is -)
