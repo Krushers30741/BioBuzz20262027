@@ -30,7 +30,7 @@ public class test_shooter  extends LinearOpMode {
 
         DcMotorEx  RM = hardwareMap.get(DcMotorEx.class, "rightShooterMotor");
 
-        DcMotorEx  CV = hardwareMap.get(DcMotorEx.class, "conveyor");
+        DcMotorEx  CV = hardwareMap.get(DcMotorEx.class, "Inside_Intake");
 
         LM.setDirection(DcMotorSimple.Direction.FORWARD);
 
