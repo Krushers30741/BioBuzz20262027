@@ -68,7 +68,7 @@ public abstract class FTC30741Base extends LinearOpMode implements Clock {
     }
 
     /**
-     * Sets up the goBILDA Pinpoint odometry board (named "odo" in the robot configuration), with
+     * Sets up the goBILDA Pinpoint odometry board (named "pinpoint" in the robot configuration), with
      * the same settings as the Pinpoint Odometry OpMode. Call it before waitForStart(), with the
      * robot still, in any OpMode that needs odo. Call odo.update() every loop to read position.
      */
