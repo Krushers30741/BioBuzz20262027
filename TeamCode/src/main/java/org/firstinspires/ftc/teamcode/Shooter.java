@@ -8,6 +8,8 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.util.ElapsedTime; // Added for non-blocking timing
 
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
+
 import java.util.function.BooleanSupplier;
 
 /**
@@ -150,6 +152,12 @@ public class Shooter {
     public double getShooterMotorVelocity() {
         if (shooterMotor == null) return 0;
         return shooterMotor.getVelocity();
+    }
+
+    /** How much current the shooter motor is pulling right now, in amps (0 if no shooter). */
+    public double getShooterMotorAmps() {
+        if (shooterMotor == null) return 0;
+        return shooterMotor.getCurrent(CurrentUnit.AMPS);
     }
 
     // "Forward" = the direction that shoots. Flipped Dec 1 (was REVERSE): on the new robot the

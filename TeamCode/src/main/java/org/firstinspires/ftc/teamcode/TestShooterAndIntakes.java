@@ -131,7 +131,10 @@ public class TestShooterAndIntakes extends FTC30741Base {
             double ticksPerSec = shooter.getShooterMotorVelocity();
             telemetry.addData("Shooter ticks/s", "%.0f", ticksPerSec);
             telemetry.addData("Shooter RPM", "%.0f", ticksPerSec / TICKS_PER_REV * 60.0);
-            telemetry.addData("Battery volts", "%.2f", drive.getBatteryVoltage());
+            // A motor port can't measure its own voltage, so this is the battery voltage the
+            // hub feeds the shooter motor (it dips when the shooter pulls hard).
+            telemetry.addData("Shooter volts (battery)", "%.2f", drive.getBatteryVoltage());
+            telemetry.addData("Shooter amps", "%.2f", shooter.getShooterMotorAmps());
             telemetry.addData("At speed", shooter.atSpeed());
             telemetry.addData("Outside intake", reversing ? "REVERSE" : (outsideOn ? "ON" : "off"));
             telemetry.addData("Inside intake", reversing ? "REVERSE" : (insideRunning ? "ON" : "off"));
