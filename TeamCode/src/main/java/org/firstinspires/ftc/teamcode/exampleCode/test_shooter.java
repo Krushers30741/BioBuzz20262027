@@ -26,23 +26,18 @@ public class test_shooter  extends LinearOpMode {
         // Mirror telemetry to Panels, FTC Dashboard, and the Driver Station all at once.
 
 
-        DcMotorEx  LM = hardwareMap.get(DcMotorEx.class, "leftShooterMotor");
-
-        DcMotorEx  RM = hardwareMap.get(DcMotorEx.class, "rightShooterMotor");
+        DcMotorEx  LM = hardwareMap.get(DcMotorEx.class, "shooter");   // the one shooter motor
 
         DcMotorEx  CV = hardwareMap.get(DcMotorEx.class, "Inside_Intake");
 
-        LM.setDirection(DcMotorSimple.Direction.FORWARD);
+        LM.setDirection(DcMotorSimple.Direction.REVERSE);   // REVERSE shoots on this motor (same as shooterTest)
 
         CV.setDirection(DcMotorSimple.Direction.FORWARD);
 
-        RM.setDirection(DcMotorSimple.Direction.REVERSE);
 
         LM.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         LM.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
-        RM.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        RM.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
         CV.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         CV.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
@@ -54,7 +49,6 @@ public class test_shooter  extends LinearOpMode {
         while (opModeIsActive()) {
 
             LM.setPower(0.35);
-            RM.setPower(0.35);
             CV.setPower(0.50);
         }
     }

@@ -108,8 +108,7 @@ public class TestShooterAndIntakes extends FTC30741Base {
             // ----- telemetry -----
             telemetry.addData("Shooter", shooterOn ? "ON" : "off");
             telemetry.addData("Target speed (ticks/s)", "%.0f", targetSpeed);
-            telemetry.addData("Left speed", "%.0f", shooter.getLeftShooterMotorVelocity());
-            telemetry.addData("Right speed", "%.0f", shooter.getRightShooterMotorVelocity());
+            telemetry.addData("Shooter speed", "%.0f", shooter.getShooterMotorVelocity());
             telemetry.addData("At speed", shooter.atSpeed());
             telemetry.addData("Outside intake", reversing ? "REVERSE" : (outsideOn ? "ON" : "off"));
             telemetry.addData("Inside intake", reversing ? "REVERSE" : (insideRunning ? "ON" : "off"));
