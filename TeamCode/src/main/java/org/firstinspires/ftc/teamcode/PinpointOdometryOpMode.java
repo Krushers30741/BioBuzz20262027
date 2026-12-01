@@ -54,7 +54,7 @@ public class PinpointOdometryOpMode extends LinearOpMode {
         // 2. Set pod offsets from the center of your robot (in millimeters)
         // xOffset: sideways distance of the forward pod (Left is +, Right is -)
         // yOffset: forward/back distance of the strafe pod (Forward is +, Back is -)
-        odo.setOffsets(-195.0, 10.0, DistanceUnit.MM);  // forward pod 19.5 cm right of center, strafe pod 1 cm forward
+        odo.setOffsets(-193.5, 10.0, DistanceUnit.MM);  // forward pod 19.35 cm right of center, strafe pod 1 cm forward
 
         // 3. Pick your exact goBILDA pod model (or change to goBILDA_SWINGARM_POD)
         odo.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
