@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<Robot type="FirstInspires-FTC">
+    <LynxUsbDevice name="Control Hub Portal" serialNumber="(embedded)" parentModuleAddress="173">
+        <LynxModule name="Expansion Hub 2" port="2">
+            <RevRobotics40HDHexMotor name="Intake" port="0" />
+            <RevRoboticsCoreHexMotor name="Inside_Intake" port="1" />
+            <RevRoboticsUltraplanetaryHDHexMotor name="shooter2" port="2" />
+            <RevRoboticsUltraplanetaryHDHexMotor name="shooter" port="3" />
+        </LynxModule>
+        <LynxModule name="Control Hub" port="173">
+            <Motor name="leftFront" port="0" />
+            <Motor name="leftBack" port="1" />
+            <Motor name="rightFront" port="2" />
+            <Motor name="rightBack" port="3" />
+            <LynxEmbeddedIMU name="imu" port="0" bus="0" />
+            <goBILDAPinpoint name="pinpoint" port="1" bus="1" />
+        </LynxModule>
+    </LynxUsbDevice>
+</Robot>
