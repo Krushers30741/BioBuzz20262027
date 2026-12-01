@@ -14,9 +14,7 @@ import org.firstinspires.ftc.teamcode.FTC30741Base;
 /**
  * BIOBUZZ TeleOp — field-centric mecanum drive.
  *
- * <p>Starts with drive only. Once an intake motor named "Intake" exists in your robot
- * configuration, change {@code initOpMode(true, false)} below to {@code initOpMode(true, true)}
- * to turn on the right-bumper intake control.</p>
+ * <p>Builds the drive, intake, shooter and inside intake (see the initOpMode call below).</p>
  *
  * <p>Telemetry goes to the Driver Station, FTC Dashboard, and Panels (panels.bylazar.com) all
  * at once. Panels dashboard: {@code http://192.168.43.1:8001} (Control Hub) while connected to
@@ -59,7 +57,7 @@ public class TeleopDrive2 extends FTC30741Base {
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
 
-        initOpMode(true, false, true, true, true, false);
+        initOpMode(true, true, true, true, false);
 
         panelsTelemetry.debug("Ready - press START");
         panelsTelemetry.update(telemetry);

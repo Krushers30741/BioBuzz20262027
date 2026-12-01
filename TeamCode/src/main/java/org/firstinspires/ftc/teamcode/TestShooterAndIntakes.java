@@ -45,8 +45,8 @@ public class TestShooterAndIntakes extends FTC30741Base {
         // Show telemetry on the Driver Station and in FTC Dashboard (where it can be graphed).
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
 
-        // drive, drive2, intake, shooter, conveyor (inside intake), color sensor
-        initOpMode(false, true, true, true, true, false);
+        // drive, intake, shooter, conveyor (inside intake), color sensor
+        initOpMode(true, true, true, true, false);
         shooter.setForwardDirection();
 
         telemetry.addLine("Sticks drive, LB slow. A outside intake, B inside intake, X hold reverse");
@@ -58,13 +58,13 @@ public class TestShooterAndIntakes extends FTC30741Base {
         while (opModeIsActive()) {
             // ----- driving (same as TeleopDrive) -----
             if (gamepad1.options) {
-                drive2.resetHeading();
+                drive.resetHeading();
             }
-            double slow = gamepad1.left_bumper ? TeleopDriveV2.SLOW_MODE_SCALE : 1.0;
-            double forward = deadband(gamepad1.left_stick_y) * TeleopDriveV2.MaxDriveSpeed * slow;
-            double strafe = deadband(gamepad1.left_stick_x) * TeleopDriveV2.MaxDriveSpeed * slow;
-            double turn = deadband(gamepad1.right_stick_x) * TeleopDriveV2.MaxDriveSpeed * slow;
-            drive2.driveRobotCentricHeadingHold(forward, strafe, turn);
+            double slow = gamepad1.left_bumper ? TeleopDrive.SLOW_MODE_SCALE : 1.0;
+            double forward = deadband(gamepad1.left_stick_y) * TeleopDrive.MaxDriveSpeed * slow;
+            double strafe = deadband(gamepad1.left_stick_x) * TeleopDrive.MaxDriveSpeed * slow;
+            double turn = deadband(gamepad1.right_stick_x) * TeleopDrive.MaxDriveSpeed * slow;
+            drive.driveRobotCentricHeadingHold(forward, strafe, turn);
 
             // ----- buttons -----
             if (gamepad1.aWasPressed()) {
@@ -131,7 +131,7 @@ public class TestShooterAndIntakes extends FTC30741Base {
             double ticksPerSec = shooter.getShooterMotorVelocity();
             telemetry.addData("Shooter ticks/s", "%.0f", ticksPerSec);
             telemetry.addData("Shooter RPM", "%.0f", ticksPerSec / TICKS_PER_REV * 60.0);
-            telemetry.addData("Battery volts", "%.2f", drive2.getBatteryVoltage());
+            telemetry.addData("Battery volts", "%.2f", drive.getBatteryVoltage());
             telemetry.addData("At speed", shooter.atSpeed());
             telemetry.addData("Outside intake", reversing ? "REVERSE" : (outsideOn ? "ON" : "off"));
             telemetry.addData("Inside intake", reversing ? "REVERSE" : (insideRunning ? "ON" : "off"));
@@ -142,11 +142,11 @@ public class TestShooterAndIntakes extends FTC30741Base {
         shooter.setPower(0);
         intake.setPower(0);
         conveyor.setPower(0);
-        drive2.driveRobotCentric(0, 0, 0);
+        drive.driveRobotCentric(0, 0, 0);
     }
 
     /** Small stick values count as 0 so a worn stick doesn't make the robot creep. */
     private double deadband(double stick) {
-        return Math.abs(stick) < TeleopDriveV2.STICK_DEADBAND ? 0 : stick;
+        return Math.abs(stick) < TeleopDrive.STICK_DEADBAND ? 0 : stick;
     }
 }

@@ -31,7 +31,7 @@ public class UtilityShooterDistanceTuner extends FTC30741Base {
         TelemetryManager panels = PanelsTelemetry.INSTANCE.getTelemetry();
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
 
-        initOpMode(false, false, true, true, true, false);
+        initOpMode(false, true, true, true, false);
         initVision();
         ShotController shot = new ShotController(shooter, conveyor, vision);
 

@@ -15,7 +15,7 @@ public static double SHOOT_SECONDS = 12.0;
 
     @Override
     public void runOpMode() throws InterruptedException {
-        initOpMode(false, true, false, false, false, false);
+        initOpMode(true, false, false, false, false);
         initVision();
         vision.setManualExposure(EXPOSURE, GAIN);   // exposure ms, gain - robot is still when it reads the tag
 
@@ -42,15 +42,15 @@ public static double SHOOT_SECONDS = 12.0;
                 }
             }
 
-            drive2.driveTicks(drive2.squares(0.75), -0.75, 0, 0, this::opModeIsActive);
-            drive2.driveTicks(drive2.squares(3), 0, -0.75, 0, this::opModeIsActive);
-            drive2.driveRobotCentric(0, 0, 0);
+            drive.driveTicks(drive.squares(0.75), -0.75, 0, 0, this::opModeIsActive);
+            drive.driveTicks(drive.squares(3), 0, -0.75, 0, this::opModeIsActive);
+            drive.driveRobotCentric(0, 0, 0);
 
             telemetry.update();
         }
 
 
-        drive2.driveRobotCentric(0, 0, 0);
+        drive.driveRobotCentric(0, 0, 0);
 
         telemetry.addLine("Spot 2 complete!");
         telemetry.update();

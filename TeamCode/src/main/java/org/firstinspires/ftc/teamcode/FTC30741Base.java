@@ -7,14 +7,13 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
  * Base class for all FTC30741 OpModes — BIOBUZZ (2026-2027) season.
  *
  * <p>Every OpMode fills out the same "form": which subsystems does it actually need?
- *  builds only the ones you ask for and wires them up —
+ * initOpMode() builds only the ones you ask for and wires them up —
  * the real behavior for each subsystem lives in its own class ({@link MecanumDrive},
  * {@link Intake}), not here. Call this from your OpMode's runOpMode() before waitForStart().</p>
  */
 public abstract class FTC30741Base extends LinearOpMode implements Clock {
 
-    protected MecanumDrive drive;
-    protected MecanumDriveV2 drive2;
+    protected MecanumDrive drive;          // the mecanum drivetrain; set by initOpMode(true, ...)
     protected GoBildaPinpointDriver odo;   // the Pinpoint odometry board; set by initOdometry()
     protected Intake intake;
     protected Shooter shooter;
@@ -23,19 +22,15 @@ public abstract class FTC30741Base extends LinearOpMode implements Clock {
     protected ColorSensor colorSensor;
 
     /**
-     * @param useDrive  whether to build the drivetrain (see {@link MecanumDrive})
-     * @param useIntake whether to build the intake (see {@link Intake}
-     * @param useShooter whether to build the shooter (see {@link Shooter})
-     * @param useShooter whether to build the shooter (see {@link Conveyor})
+     * @param useDrive       whether to build the mecanum drivetrain (see {@link MecanumDrive})
+     * @param useIntake      whether to build the outside intake (see {@link Intake})
+     * @param useShooter     whether to build the shooter (see {@link Shooter})
+     * @param useConveyor    whether to build the inside intake (see {@link Conveyor})
+     * @param useColorSensor whether to build the color sensor (see {@link ColorSensor})
      */
-    public void initOpMode(boolean useDrive, boolean useDrive2, boolean useIntake, boolean useShooter,boolean useConveyor, boolean useColorSensor) {
+    public void initOpMode(boolean useDrive, boolean useIntake, boolean useShooter, boolean useConveyor, boolean useColorSensor) {
         if (useDrive) {
             drive = new MecanumDrive(hardwareMap, telemetry);
-        }
-
-
-        if (useDrive2) {
-            drive2 = new MecanumDriveV2(hardwareMap, telemetry);
         }
 
         if (useIntake) {

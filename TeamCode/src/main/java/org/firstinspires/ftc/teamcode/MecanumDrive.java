@@ -1,3 +1,4 @@
+
 package org.firstinspires.ftc.teamcode;
 
 
@@ -27,6 +28,7 @@ public class MecanumDrive {
     // Back-right wheel runs slow while strafing, which turns the robot a bit. This boosts that
     // wheel's power in proportion to how hard you strafe. 1.0 = no change. Try 1.05, 1.1, ...
     // Tune live in FTC Dashboard (Configuration -> MecanumDrive), no redeploy needed.
+    // Re-check this now that rightBack brakes like the other wheels: it may not be needed anymore.
     public static double RIGHT_BACK_STRAFE_TRIM = 1.0;
 
     // ---- Heading hold (keeps the robot pointed the same way while driving straight/strafing) ----
@@ -50,7 +52,7 @@ public class MecanumDrive {
 
     private final HardwareMap hardwareMap;
     private Telemetry telemetry;
-    private final DcMotorEx leftFront, leftBack, rightBack, rightFront;
+    private final DcMotorEx leftFront, leftBack, rightFront, rightBack;
     private final IMU imu;
 
     public MecanumDrive(HardwareMap hw, Telemetry telemetry) {
@@ -63,12 +65,14 @@ public class MecanumDrive {
         rightBack = hw.get(DcMotorEx.class, "rightBack");//Control Hub 0
         rightFront = hw.get(DcMotorEx.class, "rightFront");//Control Hub 1
 
-        leftFront.setDirection(DcMotorSimple.Direction.FORWARD);
-        leftBack.setDirection(DcMotorSimple.Direction.FORWARD);
-        rightBack.setDirection(DcMotorSimple.Direction.FORWARD);
+        leftFront.setDirection(DcMotorSimple.Direction.REVERSE);
+        leftBack.setDirection(DcMotorSimple.Direction.REVERSE);
+         rightBack.setDirection(DcMotorSimple.Direction.FORWARD);
         rightFront.setDirection(DcMotorSimple.Direction.FORWARD);
 
-        for (DcMotorEx motor : new DcMotorEx[]{leftFront, leftBack, rightBack, rightFront}) {
+        // All FOUR wheels brake when the stick is let go. (rightBack used to be missing here, so it
+        // coasted while the others braked.)
+        for (DcMotorEx motor : new DcMotorEx[]{leftFront, leftBack, rightFront, rightBack}) {
             motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
             motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         }
@@ -115,7 +119,7 @@ public class MecanumDrive {
         leftFront.setPower(frontLeftPower / max);
         rightFront.setPower(frontRightPower / max);
         leftBack.setPower(backLeftPower / max);
-        rightBack.setPower(backRightPower / max);
+         rightBack.setPower(backRightPower / max);
     }
 
     /**
@@ -189,7 +193,7 @@ public class MecanumDrive {
         rightFront.setPower(frontRightPower / max);
         leftBack.setPower(backLeftPower / max);
         double trim = 1.0 + (RIGHT_BACK_STRAFE_TRIM - 1.0) * Math.min(1.0, Math.abs(strafe));
-        rightBack.setPower(Math.max(-1.0, Math.min(1.0, backRightPower / max * trim)));
+         rightBack.setPower(Math.max(-1.0, Math.min(1.0, backRightPower / max * trim)));
     }
 
     /**
@@ -255,7 +259,7 @@ public class MecanumDrive {
     }
 
     /**
-     * Drives until every wheel has traveled at least {@code ticks} (in either direction), or
+     * Drives until every wheel has travelled at least {@code ticks} (in either direction), or
      * until isActive turns false (pass {@code this::opModeIsActive} from your OpMode).
      */
     public void driveTicks(double ticks, double forward, double strafe, double turn, BooleanSupplier isActive) {

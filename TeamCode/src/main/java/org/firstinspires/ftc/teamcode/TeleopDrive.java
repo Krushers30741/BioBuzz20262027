@@ -6,10 +6,13 @@ import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
-import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.util.ElapsedTime;
+
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 
 /**
  * BIOBUZZ TeleOp — robot-centric mecanum drive with heading hold, intake and shooter.
@@ -29,12 +32,8 @@ import com.qualcomm.robotcore.util.ElapsedTime;
  * right trigger  - hold: reverse intake, conveyor and shooter (clear a jam)
  * options        - reset the heading
  */
-// OLD TeleOp for the old drive (MecanumDrive, all four motors FORWARD). It had the same name as
-// TeleopDriveV2, so the Driver Station could show the wrong one. @Disabled hides it from the
-// list. Use TeleopDriveV2 (shows as "TeleopDrive") for the mecanum wheels.
-@Disabled
 @Config
-@TeleOp(name = "TeleopDrive (old)", group = "BIOBUZZ")
+@TeleOp(name = "TeleopDrive", group = "BIOBUZZ")
 public class TeleopDrive extends FTC30741Base {
 
     // Driving at full power all the time makes fine positioning (lining up on the Hive,
@@ -42,6 +41,9 @@ public class TeleopDrive extends FTC30741Base {
     // Live-tunable from FTC Dashboard or Panels.
    public static double MaxDriveSpeed = 0.85;
     public static double SLOW_MODE_SCALE = 0.4;
+    // Stick values smaller than this count as 0, so a worn stick that rests a little off
+    // center doesn't make the robot creep.
+    public static double STICK_DEADBAND = 0.05;
     // The shooter numbers (SHOOTER_SPEED, SETTLE_MS, KICK_PERCENT, pause settings) now live in
     // ShotController, shared with Spot1 and Spot2 - tune them in Dashboard under ShotController.
 
@@ -68,7 +70,7 @@ public class TeleopDrive extends FTC30741Base {
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
 
-        initOpMode(true, false, true, true, true, false);
+        initOpMode(true, false, false, false, false);
         shot = new ShotController(shooter, conveyor,vision);
 
         panelsTelemetry.debug("Ready - press START");
@@ -80,12 +82,12 @@ public class TeleopDrive extends FTC30741Base {
             loopTimer.reset();
             maxLoopMs = Math.max(maxLoopMs, loopMs);
             engageDrive();
-            runIntake();
+          /*  runIntake();
             reverseIntake();
             shootBalls();
             stopShooting();
             showTelemetry();
-            checkEndgameWarnings();
+            checkEndgameWarnings();*/
         }
     }
 
@@ -95,12 +97,17 @@ public class TeleopDrive extends FTC30741Base {
         }
 
         double slowModeScale = gamepad1.left_bumper ? SLOW_MODE_SCALE : 1.0;
-        double forward = gamepad1.left_stick_y * MaxDriveSpeed * slowModeScale;
-        double strafe = gamepad1.left_stick_x * MaxDriveSpeed * slowModeScale;
-        double turn = gamepad1.right_stick_x * MaxDriveSpeed * slowModeScale;
+        double forward = deadband(gamepad1.left_stick_y) * MaxDriveSpeed * slowModeScale;
+        double strafe = deadband(gamepad1.left_stick_x) * MaxDriveSpeed * slowModeScale;
+        double turn = deadband(gamepad1.right_stick_x) * MaxDriveSpeed * slowModeScale;
         drive.driveRobotCentricHeadingHold(forward, strafe, turn);
     }
 
+
+    /** Returns 0 for tiny stick values (see STICK_DEADBAND), otherwise the value unchanged. */
+    private double deadband(double stick) {
+        return Math.abs(stick) < STICK_DEADBAND ? 0 : stick;
+    }
 
     public void runIntake() {
         if (intake != null && gamepad1.right_bumper) {
@@ -128,6 +135,24 @@ public class TeleopDrive extends FTC30741Base {
             shooter.setPower(0);
         }
         reverseWasActive = active;
+    }
+
+    public void Odometry() {
+        if (odo == null) {
+            return;   // call initOdometry() in runOpMode() first
+        }
+        odo.update();
+
+        Pose2D pos = odo.getPosition();
+        double xInches = pos.getX(DistanceUnit.INCH);
+        double yInches = pos.getY(DistanceUnit.INCH);
+        double headingDeg = pos.getHeading(AngleUnit.DEGREES);
+
+        telemetry.addData("Status", odo.getDeviceStatus());
+        telemetry.addData("X (in)", "%.2f", xInches);
+        telemetry.addData("Y (in)", "%.2f", yInches);
+        telemetry.addData("Heading (deg)", "%.2f", headingDeg);
+        telemetry.update();
     }
 
     public void shootBalls() {
