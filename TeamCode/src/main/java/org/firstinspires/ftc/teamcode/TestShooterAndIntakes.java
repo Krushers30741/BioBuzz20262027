@@ -23,7 +23,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 @TeleOp(name = "Test - Shooter and Intakes", group = "BIOBUZZ")
 public class TestShooterAndIntakes extends FTC30741Base {
 
-    public static double OUTSIDE_INTAKE_POWER = 0.75;
+    public static double OUTSIDE_INTAKE_POWER = 0.5;   // was 0.75, too fast
     public static double INSIDE_INTAKE_POWER = 1.0;
     public static double SPEED_STEP = 25;      // ticks per second per dpad press
 
