@@ -78,12 +78,14 @@ public class MecanumDrive {
         }
 
         // Built-in Control Hub IMU — used for field-centric drive below.
-        // TODO: confirm LogoFacingDirection/UsbFacingDirection match how the hub is actually
-        //   mounted on the robot: https://ftc-docs.firstinspires.org/en/latest/programming_resources/imu/imu.html
+        // Which way the hub is mounted can differ between our robots, so it lives in
+        // RobotSettings.java. How to pick the directions:
+        //   https://ftc-docs.firstinspires.org/en/latest/programming_resources/imu/imu.html
+        RobotSettings robot = RobotSettings.forThisRobot();
         imu = hw.get(IMU.class, "imu");
         imu.initialize(new IMU.Parameters(new RevHubOrientationOnRobot(
-                RevHubOrientationOnRobot.LogoFacingDirection.RIGHT,
-                RevHubOrientationOnRobot.UsbFacingDirection.UP)));
+                robot.hubLogoFacing,
+                robot.hubUsbFacing)));
     }
 
     /**

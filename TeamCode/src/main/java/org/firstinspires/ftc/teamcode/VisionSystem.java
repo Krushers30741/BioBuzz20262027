@@ -55,6 +55,7 @@ public class VisionSystem {
     private final AprilTagProcessor aprilTag;
     private final VisionPortal visionPortal;
     private final String libraryIds;   // debug: every tag ID the detector has size info for
+    private final RobotSettings robot = RobotSettings.forThisRobot();   // where this robot's camera is
     public boolean hasSpot2(){
       if(findTag(38)!=null){
           return true;
@@ -309,6 +310,24 @@ return red;
        double speedPercent = 2 * (100 - distancePercent);
        return (getCurrentDistance(color)*100)/maxDistance;
     }
+    /**
+     * How far a tag is from the CENTER of the robot (inches, flat on the floor), using where this
+     * robot's camera is (RobotSettings). The camera itself only knows how far the tag is from
+     * the camera lens: ftcPose.x = how far right of the lens, ftcPose.y = how far out in front.
+     * With the camera numbers at 0, this is the same as the distance from the lens.
+     */
+    public double distanceFromRobotCenter(AprilTagSingleDetection tag) {
+        double right = tag.ftcPose.x;   // tag is this far to the camera's right
+        double out = tag.ftcPose.y;     // and this far out in front of the camera
+
+        // Turn the camera's view into the robot's view (forward and left), then add where the
+        // camera sits on the robot.
+        double turn = Math.toRadians(robot.cameraTurnedLeftDegrees);
+        double forward = robot.cameraForwardInches + out * Math.cos(turn) + right * Math.sin(turn);
+        double left = robot.cameraLeftInches + out * Math.sin(turn) - right * Math.cos(turn);
+        return Math.hypot(forward, left);
+    }
+
     public double getCurrentDistance(String color){
         List<Integer> tagColor;
         if(color.equals("red")){
@@ -318,10 +337,8 @@ return red;
         }
         for ( int tag:tagColor) {
             AprilTagSingleDetection single = findTag(tag);
-            if (single!=null){
-                double x = single.ftcPose.x; // Left/Right offset in inches
-                double y = single.ftcPose.y; // Forward depth in inches
-                return Math.hypot(x, y);
+            if (single!=null && single.ftcPose!=null){
+                return distanceFromRobotCenter(single);
            }
         }
         return 0;

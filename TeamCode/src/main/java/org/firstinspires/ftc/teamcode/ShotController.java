@@ -44,7 +44,9 @@ public class ShotController {
     public static boolean USE_DISTANCE_SPEED = false;
     // Which tags to measure to: "red" or "blue" (see VisionSystem.getCurrentDistance).
     public static String ALLIANCE = "blue";
-    // Each row is {distance in inches from the camera, wheel speed in ticks/second}, closest first.
+    // Each row is {distance in inches, wheel speed in ticks/second}, closest first. Distance is from
+    // the center of the robot, using the camera position in RobotSettings (from the camera lens
+    // while those numbers are 0). Change the camera numbers = re-tune this table.
     // Distance is what VisionSystem.getCurrentDistance() reports - use the Shooter Distance Tuner
     // to read it, not a tape measure. These numbers are PLACEHOLDERS until the team tunes them.
     public static final ShooterSpeedTable SHOOTER_TABLE = new ShooterSpeedTable(new double[][] {

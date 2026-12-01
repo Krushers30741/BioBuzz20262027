@@ -21,6 +21,7 @@ public class PinpointOdometryOpMode extends LinearOpMode {
     public void runOpMode() {
         odo = setUp(hardwareMap);
 
+        telemetry.addLine(RobotSettings.describe());
         telemetry.addLine("Pinpoint Ready!");
         telemetry.update();
 
@@ -44,26 +45,26 @@ public class PinpointOdometryOpMode extends LinearOpMode {
     }
 
     /**
-     * Sets up the Pinpoint with our pod settings. Used by this OpMode and by
+     * Sets up the Pinpoint with this robot's pod settings (from RobotSettings). Used by this OpMode and by
      * FTC30741Base.initOdometry(), so both use the same numbers. Keep the robot still while it runs.
      */
     public static GoBildaPinpointDriver setUp(HardwareMap hardwareMap) {
         // 1. Map the Pinpoint (plug into I2C Port 1, 2, or 3 — NOT Port 0)
         GoBildaPinpointDriver odo = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
 
-        // 2. Set pod offsets from the center of your robot (in millimeters)
+        // Each robot has its pods in different places, so the numbers live in RobotSettings.java.
+        RobotSettings robot = RobotSettings.forThisRobot();
+
+        // 2. Set pod offsets from the center of the robot (in millimeters)
         // xOffset: sideways distance of the forward pod (Left is +, Right is -)
         // yOffset: forward/back distance of the strafe pod (Forward is +, Back is -)
-        odo.setOffsets(-193.5, 10.0, DistanceUnit.MM);  // forward pod 19.35 cm right of center, strafe pod 1 cm forward
+        odo.setOffsets(robot.forwardPodSidewaysMm, robot.strafePodForwardMm, DistanceUnit.MM);
 
         // 3. Pick your exact goBILDA pod model (or change to goBILDA_SWINGARM_POD)
         odo.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
 
-        // 4. Set encoder directions (flip to REVERSED if X or Y counts backward)
-        odo.setEncoderDirections(
-                GoBildaPinpointDriver.EncoderDirection.FORWARD,
-                GoBildaPinpointDriver.EncoderDirection.FORWARD
-        );
+        // 4. Set encoder directions (flip to REVERSED in RobotSettings if X or Y counts backward)
+        odo.setEncoderDirections(robot.forwardPodDirection, robot.strafePodDirection);
 
         // 5. Reset position and calibrate the internal IMU (keep robot still!)
         odo.resetPosAndIMU();

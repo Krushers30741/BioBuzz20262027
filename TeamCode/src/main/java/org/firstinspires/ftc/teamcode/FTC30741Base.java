@@ -67,6 +67,8 @@ public abstract class FTC30741Base extends LinearOpMode implements Clock {
         if (colorSensor != null && !colorSensor.isOnRobot()) {
             telemetry.addLine("No \"colorSensor\" on this robot - skipping the color sensor");
         }
+        // Which robot's numbers (pods, camera, hub) are in use - see RobotSettings.java.
+        telemetry.addLine(RobotSettings.describe());
         telemetry.addLine("Robot Init Complete");
         telemetry.update();
     }
