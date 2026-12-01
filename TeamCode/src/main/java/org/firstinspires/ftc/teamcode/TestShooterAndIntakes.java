@@ -135,6 +135,8 @@ public class TestShooterAndIntakes extends FTC30741Base {
             // hub feeds the shooter motor (it dips when the shooter pulls hard).
             telemetry.addData("Shooter volts (battery)", "%.2f", drive.getBatteryVoltage());
             telemetry.addData("Shooter amps", "%.2f", shooter.getShooterMotorAmps());
+            telemetry.addData("Shooter2 amps", shooter.hasShooter2()
+                    ? String.format("%.2f", shooter.getShooter2MotorAmps()) : "no shooter2");
             telemetry.addData("At speed", shooter.atSpeed());
             telemetry.addData("Outside intake", reversing ? "REVERSE" : (outsideOn ? "ON" : "off"));
             telemetry.addData("Inside intake", reversing ? "REVERSE" : (insideRunning ? "ON" : "off"));

@@ -60,6 +60,8 @@ public abstract class FTC30741Base extends LinearOpMode implements Clock {
         }
         if (shooter != null && !shooter.isOnRobot()) {
             telemetry.addLine("No \"shooter\" on this robot - skipping the shooter");
+        } else if (shooter != null && !shooter.hasShooter2()) {
+            telemetry.addLine("No \"shooter2\" on this robot - shooter runs on one motor");
         }
         if (conveyor != null && !conveyor.isOnRobot()) {
             telemetry.addLine("No \"Inside_Intake\" on this robot - skipping the inside intake");

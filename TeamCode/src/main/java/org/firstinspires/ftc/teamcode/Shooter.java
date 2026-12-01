@@ -13,11 +13,14 @@ import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import java.util.function.BooleanSupplier;
 
 /**
- * Shooter: one flywheel motor named "shooter" in the robot configuration (Expansion Hub 3).
+ * Shooter: two flywheel motors, "shooter" (Expansion Hub 3) and "shooter2", in the robot
+ * configuration. shooter2 always gets the same power or speed as shooter, but spins the OPPOSITE
+ * direction.
  *
  * <p>OPTIONAL PART: if this robot's configuration has no motor named "shooter" (like the second
  * robot), this class does nothing instead of crashing: speeds read 0 and atSpeed() is false.
- * isOnRobot() tells you which.</p>
+ * isOnRobot() tells you which. If it has "shooter" but no "shooter2", the shooter runs on the
+ * one motor (hasShooter2() tells you which).</p>
  */
 @Config
 public class Shooter {
@@ -33,9 +36,10 @@ public class Shooter {
     public static double VELOCITY_F = 0;
 
 
-    // One flywheel motor, named "shooter" in the robot configuration (Expansion Hub 3).
-    // (The old two-wheel shooter used leftShooterMotor and rightShooterMotor.)
-    private final DcMotorEx shooterMotor;   // null when this robot has no shooter
+    // Flywheel motors, named "shooter" (Expansion Hub 3) and "shooter2" in the robot configuration.
+    // shooter2 runs the opposite direction of shooter. Speed checks (atSpeed) read "shooter".
+    private final DcMotorEx shooterMotor;    // null when this robot has no shooter
+    private final DcMotorEx shooterMotor2;   // null when this robot has no shooter2
 
 
     // Asynchronous tracking variables
@@ -51,14 +55,24 @@ public class Shooter {
     public Shooter(HardwareMap hardwareMap) {
         // tryGet gives back null (instead of crashing) when the name is not in the configuration.
         shooterMotor = hardwareMap.tryGet(DcMotorEx.class, "shooter");//Expansion Hub 3
+        // shooter2 only counts if there is a "shooter" too (it just follows shooter).
+        shooterMotor2 = shooterMotor == null ? null : hardwareMap.tryGet(DcMotorEx.class, "shooter2");
         if (shooterMotor == null) return;   // no shooter on this robot
         shooterMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        setForwardDirection();   // shoot direction (FORWARD shoots on this motor, flipped Dec 1)
+        if (shooterMotor2 != null) {
+            shooterMotor2.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        }
+        setForwardDirection();   // shoot direction (FORWARD shoots on shooter, flipped Dec 1)
     }
 
     /** True if this robot's configuration has the shooter motor. */
     public boolean isOnRobot() {
         return shooterMotor != null;
+    }
+
+    /** True if this robot also has the second shooter motor, "shooter2". */
+    public boolean hasShooter2() {
+        return shooterMotor2 != null;
     }
 
     // Call this ONCE to initiate the spin-up sequence
@@ -69,8 +83,15 @@ public class Shooter {
         if (VELOCITY_F > 0) {
             PIDFCoefficients pidf = new PIDFCoefficients(VELOCITY_P, VELOCITY_I, VELOCITY_D, VELOCITY_F);
             shooterMotor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidf);
+            if (shooterMotor2 != null) {
+                shooterMotor2.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidf);
+            }
         }
+        // Same speed for both. shooter2's direction is set opposite, so it spins the other way.
         shooterMotor.setVelocity(velocity);
+        if (shooterMotor2 != null) {
+            shooterMotor2.setVelocity(velocity);
+        }
 
         this.waitCounter = 0;
         this.timer.reset();
@@ -146,6 +167,9 @@ public class Shooter {
     public void setPower(double power) {
         if (shooterMotor == null) return;
         shooterMotor.setPower(power);
+        if (shooterMotor2 != null) {
+            shooterMotor2.setPower(power);   // same power; its direction is opposite
+        }
     }
 
     /** Flywheel speed in ticks/second (28 ticks per motor turn, so RPM = this / 28 * 60). */
@@ -160,21 +184,38 @@ public class Shooter {
         return shooterMotor.getCurrent(CurrentUnit.AMPS);
     }
 
+    /** How much current shooter2 is pulling right now, in amps (0 if no shooter2). */
+    public double getShooter2MotorAmps() {
+        if (shooterMotor2 == null) return 0;
+        return shooterMotor2.getCurrent(CurrentUnit.AMPS);
+    }
+
     // "Forward" = the direction that shoots. Flipped Dec 1 (was REVERSE): on the new robot the
     // wheel spun the wrong way, so FORWARD shoots now.
-    // If the wheel spins backwards on the robot, swap REVERSE and FORWARD in these two methods.
+    // shooter2 always gets the OPPOSITE direction of shooter.
+    // If the wheels spin backwards on the robot, swap REVERSE and FORWARD in these two methods.
+    // If only shooter2 fights shooter, swap REVERSE and FORWARD on the shooter2 lines only.
     public void setForwardDirection(){
         if (shooterMotor == null) return;
         shooterMotor.setDirection(DcMotorSimple.Direction.FORWARD);
+        if (shooterMotor2 != null) {
+            shooterMotor2.setDirection(DcMotorSimple.Direction.REVERSE);
+        }
     }
 
     public void setReverseDirection(){
         if (shooterMotor == null) return;
         shooterMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+        if (shooterMotor2 != null) {
+            shooterMotor2.setDirection(DcMotorSimple.Direction.FORWARD);
+        }
     }
 
     public void setFloat(){
         if (shooterMotor == null) return;
         shooterMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        if (shooterMotor2 != null) {
+            shooterMotor2.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        }
     }
 }
