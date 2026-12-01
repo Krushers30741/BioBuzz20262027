@@ -51,7 +51,7 @@ public class Shooter {
         shooterMotor = hardwareMap.tryGet(DcMotorEx.class, "shooter");//Expansion Hub 3
         if (shooterMotor == null) return;   // no shooter on this robot
         shooterMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        setForwardDirection();   // shoot direction, same as the shooterTest OpMode
+        setForwardDirection();   // shoot direction (REVERSE shoots on this motor)
     }
 
     /** True if this robot's configuration has the shooter motor. */
@@ -152,7 +152,7 @@ public class Shooter {
         return shooterMotor.getVelocity();
     }
 
-    // "Forward" = the direction that shoots. shooterTest showed REVERSE shoots on this motor.
+    // "Forward" = the direction that shoots. Testing showed REVERSE shoots on this motor.
     // If the wheel spins backwards on the robot, swap REVERSE and FORWARD in these two methods.
     public void setForwardDirection(){
         if (shooterMotor == null) return;
