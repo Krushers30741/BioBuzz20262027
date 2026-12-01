@@ -94,8 +94,17 @@ public class ShotController {
         this.vision = vision;
     }
 
+    /**
+     * True if this robot has a shooter and an inside intake to shoot with. On a robot without
+     * them (like the second robot), start(), update(), stop() and run() just do nothing.
+     */
+    public boolean canShoot() {
+        return shooter != null && shooter.isOnRobot() && conveyor != null && conveyor.isOnRobot();
+    }
+
     /** Begin spinning up. The conveyor stays off until the wheel is at speed. */
     public void start() {
+        if (!canShoot()) return;   // nothing to shoot with on this robot
         shotSpeed = pickShotSpeed();
         shooter.setForwardDirection();
         shooter.startVelocitySpinUp(shotSpeed);
@@ -129,7 +138,7 @@ public class ShotController {
 
     /** Call every loop. Does nothing unless start() has been called. */
     public void update() {
-        if (!running) {
+        if (!running || !canShoot()) {
             return;
         }
         boolean atSpeed = shooter.atSpeed();
@@ -187,6 +196,10 @@ public class ShotController {
 
     /** Stop the shooter and the conveyor. */
     public void stop() {
+        if (!canShoot()) {
+            cancel();
+            return;
+        }
         shooter.setPower(0);
         conveyor.setPower(0);
         cancel();
@@ -209,6 +222,7 @@ public class ShotController {
      * the spin-up.
      */
     public void run(double seconds, BooleanSupplier isActive) {
+        if (!canShoot()) return;   // no shooter on this robot: skip the shot, don't wait
         long end = System.nanoTime() + (long) (seconds * 1e9);
         start();
         while (isActive.getAsBoolean() && System.nanoTime() < end) {

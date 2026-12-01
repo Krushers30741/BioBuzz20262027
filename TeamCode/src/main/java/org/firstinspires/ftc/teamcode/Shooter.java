@@ -10,6 +10,13 @@ import com.qualcomm.robotcore.util.ElapsedTime; // Added for non-blocking timing
 
 import java.util.function.BooleanSupplier;
 
+/**
+ * Shooter: one flywheel motor named "shooter" in the robot configuration (Expansion Hub 3).
+ *
+ * <p>OPTIONAL PART: if this robot's configuration has no motor named "shooter" (like the second
+ * robot), this class does nothing instead of crashing: speeds read 0 and atSpeed() is false.
+ * isOnRobot() tells you which.</p>
+ */
 @Config
 public class Shooter {
 
@@ -26,7 +33,7 @@ public class Shooter {
 
     // One flywheel motor, named "shooter" in the robot configuration (Expansion Hub 3).
     // (The old two-wheel shooter used leftShooterMotor and rightShooterMotor.)
-    private final DcMotorEx shooterMotor;
+    private final DcMotorEx shooterMotor;   // null when this robot has no shooter
 
 
     // Asynchronous tracking variables
@@ -40,13 +47,21 @@ public class Shooter {
     private boolean isSpinningUp = false;
 
     public Shooter(HardwareMap hardwareMap) {
-        shooterMotor = hardwareMap.get(DcMotorEx.class, "shooter");//Expansion Hub 3
+        // tryGet gives back null (instead of crashing) when the name is not in the configuration.
+        shooterMotor = hardwareMap.tryGet(DcMotorEx.class, "shooter");//Expansion Hub 3
+        if (shooterMotor == null) return;   // no shooter on this robot
         shooterMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         setForwardDirection();   // shoot direction, same as the shooterTest OpMode
     }
 
+    /** True if this robot's configuration has the shooter motor. */
+    public boolean isOnRobot() {
+        return shooterMotor != null;
+    }
+
     // Call this ONCE to initiate the spin-up sequence
     public void startVelocitySpinUp(double velocity) {
+        if (shooterMotor == null) return;   // no shooter on this robot
 
         this.targetVelocity = velocity;
         if (VELOCITY_F > 0) {
@@ -101,6 +116,7 @@ public class Shooter {
 
     /** The hub's velocity-control values currently in use on the shooter motor (debug). */
     public String getVelocityPidf() {
+        if (shooterMotor == null) return "no shooter on this robot";
         PIDFCoefficients c = shooterMotor.getPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER);
         return String.format("P=%.2f I=%.2f D=%.2f F=%.2f", c.p, c.i, c.d, c.f);
     }
@@ -126,25 +142,30 @@ public class Shooter {
     }
 
     public void setPower(double power) {
+        if (shooterMotor == null) return;
         shooterMotor.setPower(power);
     }
 
     /** Flywheel speed in ticks/second (28 ticks per motor turn, so RPM = this / 28 * 60). */
     public double getShooterMotorVelocity() {
+        if (shooterMotor == null) return 0;
         return shooterMotor.getVelocity();
     }
 
     // "Forward" = the direction that shoots. shooterTest showed REVERSE shoots on this motor.
     // If the wheel spins backwards on the robot, swap REVERSE and FORWARD in these two methods.
     public void setForwardDirection(){
+        if (shooterMotor == null) return;
         shooterMotor.setDirection(DcMotorSimple.Direction.REVERSE);
     }
 
     public void setReverseDirection(){
+        if (shooterMotor == null) return;
         shooterMotor.setDirection(DcMotorSimple.Direction.FORWARD);
     }
 
     public void setFloat(){
+        if (shooterMotor == null) return;
         shooterMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
     }
 }

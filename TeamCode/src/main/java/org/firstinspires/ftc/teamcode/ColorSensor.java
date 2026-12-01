@@ -8,20 +8,38 @@ import com.qualcomm.robotcore.hardware.NormalizedRGBA;
 import com.qualcomm.robotcore.hardware.SwitchableLight;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 
+/**
+ * Color sensor named "colorSensor" in the robot configuration.
+ *
+ * <p>OPTIONAL PART: if this robot's configuration has no "colorSensor", this class does nothing
+ * instead of crashing. isOnRobot() tells you which.</p>
+ */
 public class ColorSensor {
-    private final NormalizedColorSensor colorSensor;
+    private final NormalizedColorSensor colorSensor;   // null when this robot has no color sensor
     private final Telemetry telemetry;
 
     public ColorSensor(HardwareMap hardwareMap, Telemetry telemetry) {
         this.telemetry = telemetry;
-        colorSensor = hardwareMap.get(NormalizedColorSensor.class, "colorSensor");
+        // tryGet gives back null (instead of crashing) when the name is not in the configuration.
+        colorSensor = hardwareMap.tryGet(NormalizedColorSensor.class, "colorSensor");
+        if (colorSensor == null) return;   // no color sensor on this robot
         colorSensor.setGain(2.0f);
         if (colorSensor instanceof SwitchableLight) {
             ((SwitchableLight) colorSensor).enableLight(true);
         }
     }
 
+    /** True if this robot's configuration has the color sensor. */
+    public boolean isOnRobot() {
+        return colorSensor != null;
+    }
+
     public void getColor() {
+        if (colorSensor == null) {
+            telemetry.addData("Detected Color", "No color sensor on this robot");
+            telemetry.update();
+            return;
+        }
         NormalizedRGBA colors = colorSensor.getNormalizedColors();
         if (colors == null) {
             telemetry.addData("Detected Color", "Sensor data not found");
