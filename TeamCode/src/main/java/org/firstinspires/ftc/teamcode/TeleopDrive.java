@@ -167,9 +167,7 @@ public class TeleopDrive extends FTC30741Base {
             if (intake != null) {
                 intake.setPower(0);
             }
-            shot.start();
-            conveyor.setDirectionForward();
-            conveyor.setPower(1);
+            shot.start();       // the flapper starts by itself once the wheel is at speed
         }
         shot.update();
     }
