@@ -74,11 +74,14 @@ public class RobotSettings {
         RobotSettings s = new RobotSettings();
         s.configName = "Robot2";
 
-        // TODO MEASURE: robot 2's pods. These are COPIED FROM ROBOT 1 until someone measures.
-        //   Then do the Pinpoint push test with the "Pinpoint Odometry" OpMode: push the robot
-        //   forward (X should go up) and to the left (Y should go up). Flip a direction if not.
-        s.forwardPodSidewaysMm = -193.5;
-        s.strafePodForwardMm = 10.0;
+        // Measured Dec 2: forward pod 2 mm LEFT of center, strafe pod 5 mm BACK of center.
+        //   (Center = halfway between the front and back axles, 13.25 cm, and halfway between the
+        //   left and right wheels, 19.75 cm.)
+        // TODO CHECK: do the Pinpoint push test with the "Pinpoint Odometry" OpMode and the Robot2
+        //   config: push the robot forward (X should go up) and to the left (Y should go up).
+        //   Flip a direction to REVERSED if not.
+        s.forwardPodSidewaysMm = 2.0;
+        s.strafePodForwardMm = -5.0;
         s.forwardPodDirection = GoBildaPinpointDriver.EncoderDirection.FORWARD;
         s.strafePodDirection = GoBildaPinpointDriver.EncoderDirection.FORWARD;
 
