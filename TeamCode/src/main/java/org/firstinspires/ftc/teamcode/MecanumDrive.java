@@ -69,6 +69,13 @@ public class MecanumDrive {
     // driveInches/driveSquares: keep the robot pointed the way it started, using the Pinpoint's
     // heading. Turn power added per degree it has drifted (3 degrees off * 0.02 = 0.06).
     public static double DRIVE_HEADING_KP = 0.02;
+    // driveInches/driveSquares: stay on the straight line it started on. If the robot slides off
+    // to one side, push back toward the line: this much power per inch off, at most LINE_MAX.
+    // Set HOLD_LINE to false to switch it off (do that if the Pinpoint push test isn't done:
+    // a pod counting backward would push the robot the WRONG way).
+    public static boolean HOLD_LINE = true;
+    public static double LINE_KP = 0.05;
+    public static double LINE_MAX = 0.3;
 
     public MecanumDrive(HardwareMap hw, Telemetry telemetry) {
         this.hardwareMap = hw;
@@ -331,7 +338,8 @@ public class MecanumDrive {
     /**
      * Drives until the Pinpoint says the robot has moved {@code inches} (straight-line distance from
      * where it started, any direction), or until isActive turns false. It keeps the robot pointed
-     * the way it started (Pinpoint heading) and slows down over the last SLOW_DOWN_INCHES. Without
+     * the way it started (Pinpoint heading), on the line it started on (HOLD_LINE), and slows
+     * down over the last SLOW_DOWN_INCHES. Without
      * a Pinpoint it does nothing, so use driveSquares if the robot might not have one.
      */
     public void driveInches(double inches, double forward, double strafe, double turn, BooleanSupplier isActive) {
@@ -339,6 +347,16 @@ public class MecanumDrive {
         double[] start = pinpointPosition();
         double startHeading = pinpoint.getPosition().getHeading(AngleUnit.DEGREES);
         double power = Math.max(Math.abs(forward), Math.abs(strafe));
+        // The direction we mean to travel, on the field: forward/strafe turned by the start heading.
+        // (Robot frame: forward = +x, LEFT = +y; a positive strafe power goes RIGHT.)
+        double startRad = Math.toRadians(startHeading);
+        double len = Math.hypot(forward, strafe);
+        double dirX = 0, dirY = 0;
+        if (len > 0) {
+            double robotX = forward / len, robotY = -strafe / len;
+            dirX = robotX * Math.cos(startRad) - robotY * Math.sin(startRad);
+            dirY = robotX * Math.sin(startRad) + robotY * Math.cos(startRad);
+        }
         while (isActive.getAsBoolean() && !pinpointTravelled(start, inches)) {
             // Slow down near the end (power never drops below MIN_DRIVE_POWER).
             double left = inches - inchesFrom(start);
@@ -354,7 +372,21 @@ public class MecanumDrive {
             while (drift < -180) drift += 360;
             double correction = turn != 0 ? turn : -DRIVE_HEADING_KP * drift;
             correction = Math.max(-HEADING_MAX_CORRECTION, Math.min(HEADING_MAX_CORRECTION, correction));
-            driveRobotCentric(-forward * scale, strafe * scale, correction);
+            double f = forward * scale, st = strafe * scale;
+            if (HOLD_LINE && len > 0) {
+                // How far LEFT of the line we are (inches; negative = right of it).
+                double[] now = pinpointPosition();
+                double off = dirX * (now[1] - start[1]) - dirY * (now[0] - start[0]);
+                double push = Math.max(-LINE_MAX, Math.min(LINE_MAX, -LINE_KP * off)); // + = go left
+                // "Go left of the line" on the field, turned into the robot's own forward/left.
+                double fieldX = -dirY * push, fieldY = dirX * push;
+                double h = Math.toRadians(heading);
+                double robotFwd = fieldX * Math.cos(h) + fieldY * Math.sin(h);
+                double robotLeft = -fieldX * Math.sin(h) + fieldY * Math.cos(h);
+                f += robotFwd;
+                st -= robotLeft;   // positive strafe power goes RIGHT
+            }
+            driveRobotCentric(-f, st, correction);
             if (telemetry != null) {
                 telemetry.addData("inches moved", "%.1f of %.1f", inchesFrom(start), inches);
                 telemetry.update();
