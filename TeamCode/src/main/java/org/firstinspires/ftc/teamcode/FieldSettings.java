@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode;
 
+import static org.firstinspires.ftc.teamcode.ShotController.SHOOTER_SPEED;
+
 import com.acmerobotics.dashboard.config.Config;
 
 /**
@@ -61,7 +63,7 @@ public class FieldSettings {
     public static final ShooterSpeedTable FIELD_SPEED_TABLE = new ShooterSpeedTable(new double[][] {
             // TODO KIDS: replace the 0 with the "hive distance" TeleopDrive shows when the robot is
             //   backed up to the wall in front of the hive (1360 is the best speed found there).
-            {0, 1360},
+            {0, SHOOTER_SPEED},
             // TODO KIDS: add 2 to 4 more rows from farther spots, e.g. {60, 1450}, {84, 1550},
             //   each with the best speed you found there. Distances must get bigger row by row.
     });
