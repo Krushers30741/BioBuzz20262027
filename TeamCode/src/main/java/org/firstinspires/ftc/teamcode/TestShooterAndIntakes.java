@@ -7,7 +7,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 /**
  * Test - Shooter and Intakes: a TeleOp for bench-testing the shooter, the outside intake
- * ("Intake") and the inside intake ("Inside_Intake", the Core Hex that replaced the conveyor).
+ * ("Intake") and the inside intake ("flapper", the Core Hex that replaced the conveyor).
  * Drives like TeleopDrive (same speed settings), so you can test shooting from different spots.
  *
  * Gamepad 1:
@@ -30,7 +30,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 public class TestShooterAndIntakes extends FTC30741Base {
 
     public static double OUTSIDE_INTAKE_POWER = 0.5;   // was 0.75, too fast
-    public static double INSIDE_INTAKE_POWER = 1.0;
+    public static double flapper_POWER = 1.0;
     public static double SPEED_STEP = 25;      // ticks per second per dpad press
     public static double TICKS_PER_REV = 28;   // shooter motor encoder ticks per motor turn
 
@@ -114,7 +114,7 @@ public class TestShooterAndIntakes extends FTC30741Base {
                 intake.setDirectionReverse();
                 intake.setPower(OUTSIDE_INTAKE_POWER);
                 conveyor.setDirectionReverse();
-                conveyor.setPower(INSIDE_INTAKE_POWER);
+                conveyor.setPower(flapper_POWER);
                 insideRunning = true;
             } else {
                 intake.setDirectionForward();
@@ -122,7 +122,7 @@ public class TestShooterAndIntakes extends FTC30741Base {
 
                 insideRunning = insideOn || (autoFeed && shooterOn && shooter.atSpeed());
                 conveyor.setDirectionForward();
-                conveyor.setPower(insideRunning ? INSIDE_INTAKE_POWER : 0);
+                conveyor.setPower(insideRunning ? flapper_POWER : 0);
             }
 
             // ----- telemetry -----

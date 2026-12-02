@@ -3,7 +3,7 @@
     <LynxUsbDevice name="Control Hub Portal" serialNumber="(embedded)" parentModuleAddress="173">
         <LynxModule name="Expansion Hub 2" port="2">
             <RevRobotics40HDHexMotor name="Intake" port="0" />
-            <RevRoboticsCoreHexMotor name="Inside_Intake" port="1" />
+            <RevRoboticsCoreHexMotor name="flapper" port="1" />
             <RevRoboticsUltraplanetaryHDHexMotor name="shooter2" port="2" />
             <RevRoboticsUltraplanetaryHDHexMotor name="shooter" port="3" />
         </LynxModule>

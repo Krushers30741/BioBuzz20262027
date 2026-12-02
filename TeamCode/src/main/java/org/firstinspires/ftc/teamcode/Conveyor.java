@@ -6,10 +6,10 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 /**
- * Inside intake: the Core Hex motor named "Inside_Intake" in the robot configuration. (It took
+ * Inside intake: the Core Hex motor named "flapper" in the robot configuration. (It took
  * the old conveyor's place, so the class is still called Conveyor.)
  *
- * <p>OPTIONAL PART: if this robot's configuration has no motor named "Inside_Intake" (like the
+ * <p>OPTIONAL PART: if this robot's configuration has no motor named "flapper" (like the
  * second robot), this class does nothing instead of crashing. isOnRobot() tells you which.</p>
  */
 public class Conveyor {
@@ -18,7 +18,7 @@ public class Conveyor {
 
     public Conveyor(HardwareMap hardwareMap) {
         // tryGet gives back null (instead of crashing) when the name is not in the configuration.
-        conveyor = hardwareMap.tryGet(DcMotorEx.class, "Inside_Intake");
+        conveyor = hardwareMap.tryGet(DcMotorEx.class, "flapper");
     }
 
     /** True if this robot's configuration has the inside intake motor. */
