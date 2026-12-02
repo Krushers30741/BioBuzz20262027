@@ -15,7 +15,9 @@ public static double SHOOT_SECONDS = 12.0;
 
     @Override
     public void runOpMode() throws InterruptedException {
-        initOpMode(true, false, false, false, false);
+        // Drive, outside intake ("Intake"), shooter ("shooter" + "shooter2") and inside intake
+        // ("flapper"). Parts missing from the configuration just do nothing (robot 2).
+        initOpMode(true, true, true, true, false);
         initVision();
         vision.setManualExposure(EXPOSURE, GAIN);   // exposure ms, gain - robot is still when it reads the tag
 

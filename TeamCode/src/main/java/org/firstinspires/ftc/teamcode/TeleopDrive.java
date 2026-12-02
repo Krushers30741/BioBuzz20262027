@@ -70,7 +70,9 @@ public class TeleopDrive extends FTC30741Base {
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
 
-        initOpMode(true, false, false, false, false);
+        // Drive, outside intake ("Intake"), shooter ("shooter" + "shooter2") and inside intake
+        // ("flapper"). Parts missing from the configuration just do nothing (robot 2).
+        initOpMode(true, true, true, true, false);
         shot = new ShotController(shooter, conveyor,vision);
 
         panelsTelemetry.debug("Ready - press START");
@@ -82,12 +84,12 @@ public class TeleopDrive extends FTC30741Base {
             loopTimer.reset();
             maxLoopMs = Math.max(maxLoopMs, loopMs);
             engageDrive();
-          /*  runIntake();
+            runIntake();
             reverseIntake();
             shootBalls();
             stopShooting();
             showTelemetry();
-            checkEndgameWarnings();*/
+            checkEndgameWarnings();
         }
     }
 
