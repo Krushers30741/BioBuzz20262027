@@ -27,6 +27,11 @@ public class PinpointOdometryOpMode extends LinearOpMode {
 
         waitForStart();
 
+        // The Pinpoint keeps its raw pod counts between OpModes, so count from here.
+        odo.update();
+        int startCountX = odo.getEncoderX();
+        int startCountY = odo.getEncoderY();
+
         while (opModeIsActive()) {
             // Pull the newest X, Y, and heading data from the board
             odo.update();
@@ -40,8 +45,9 @@ public class PinpointOdometryOpMode extends LinearOpMode {
             telemetry.addData("X (in)", "%.2f", xInches);
             telemetry.addData("Y (in)", "%.2f", yInches);
             telemetry.addData("Heading (deg)", "%.2f", headingDeg);
-            // Raw counts from each pod. 4-bar pods: about 505 counts per inch (12,100 per square).
-            telemetry.addData("Raw pod counts X / Y", "%d / %d", odo.getEncoderX(), odo.getEncoderY());
+            // Pod counts since Start was pressed. 4-bar pods: about 505 per inch (12,100 per square).
+            telemetry.addData("Pod counts since Start X / Y", "%d / %d",
+                    odo.getEncoderX() - startCountX, odo.getEncoderY() - startCountY);
             telemetry.update();
         }
     }

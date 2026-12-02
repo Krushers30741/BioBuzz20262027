@@ -18,6 +18,7 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 
 /**
  * Drives the robot around. Owns the four drive motors and the Control Hub's built-in IMU,
@@ -86,6 +87,12 @@ public class MecanumDrive {
 
     /** Why the last driveInches/driveSquares stopped early, or "" if it finished normally. */
     public String lastDriveProblem = "";
+    /** Last driveInches/driveSquares: how far the Pinpoint said the robot had gone when the motors were cut. */
+    public double lastDriveEndedInches = 0;
+    /** Last driveInches/driveSquares: seconds from start until the motors were cut. */
+    public double lastDriveSeconds = 0;
+    /** Last driveInches/driveSquares: raw pod counts when it started, to show the counts for that drive. */
+    public int lastDriveStartCountX = 0, lastDriveStartCountY = 0;
 
     public MecanumDrive(HardwareMap hw, Telemetry telemetry) {
         this.hardwareMap = hw;
@@ -383,10 +390,24 @@ public class MecanumDrive {
             dirX = robotX * Math.cos(startRad) - robotY * Math.sin(startRad);
             dirY = robotX * Math.sin(startRad) + robotY * Math.cos(startRad);
         }
-        while (isActive.getAsBoolean() && !pinpointTravelled(start, inches)) {
-            double[] here = pinpointPosition();
-            double moved = inchesFrom(start);
+        pinpoint.update();
+        lastDriveStartCountX = pinpoint.getEncoderX();
+        lastDriveStartCountY = pinpoint.getEncoderY();
+        lastDriveEndedInches = 0;
+        lastDriveSeconds = 0;
+        while (isActive.getAsBoolean()) {
+            // Read the Pinpoint ONCE per loop and use that reading for everything below.
+            pinpoint.update();
+            Pose2D pose = pinpoint.getPosition();
+            double[] here = {pose.getX(DistanceUnit.INCH), pose.getY(DistanceUnit.INCH)};
+            double heading = pose.getHeading(AngleUnit.DEGREES);
+            double moved = Math.hypot(here[0] - start[0], here[1] - start[1]);
             double seconds = (System.nanoTime() - startNanos) / 1e9;
+            lastDriveEndedInches = moved;
+            lastDriveSeconds = seconds;
+            if (moved >= inches) {
+                break;   // the Pinpoint says we're there
+            }
             // How far we've gone in the direction we MEANT to go (negative = the wrong way).
             double along = dirX * (here[0] - start[0]) + dirY * (here[1] - start[1]);
             if (seconds > timeoutSec) {
@@ -403,14 +424,13 @@ public class MecanumDrive {
             }
 
             // Slow down near the end (power never drops below MIN_DRIVE_POWER).
-            double left = inches - inchesFrom(start);
+            double left = inches - moved;
             double scale = 1.0;
             if (power > 0 && left < SLOW_DOWN_INCHES) {
                 scale = Math.max(left / SLOW_DOWN_INCHES, Math.min(1.0, MIN_DRIVE_POWER / power));
             }
             // Hold the starting heading. Heading goes UP turning LEFT, but a positive turn power
             // spins the robot RIGHT, so the correction is the opposite sign of the drift.
-            double heading = pinpoint.getPosition().getHeading(AngleUnit.DEGREES);
             double drift = startHeading - heading;
             while (drift > 180) drift -= 360;
             while (drift < -180) drift += 360;
@@ -419,8 +439,7 @@ public class MecanumDrive {
             double f = forward * scale, st = strafe * scale;
             if (HOLD_LINE && len > 0) {
                 // How far LEFT of the line we are (inches; negative = right of it).
-                double[] now = pinpointPosition();
-                double off = dirX * (now[1] - start[1]) - dirY * (now[0] - start[0]);
+                double off = dirX * (here[1] - start[1]) - dirY * (here[0] - start[0]);
                 double push = Math.max(-LINE_MAX, Math.min(LINE_MAX, -LINE_KP * off)); // + = go left
                 // "Go left of the line" on the field, turned into the robot's own forward/left.
                 double fieldX = -dirY * push, fieldY = dirX * push;
@@ -436,7 +455,8 @@ public class MecanumDrive {
                 telemetry.addData("X / Y (in)", "%.1f / %.1f", here[0], here[1]);
                 telemetry.addData("Heading (deg)", "%.1f", heading);
                 telemetry.addData("Moved / to go (in)", "%.1f / %.1f", moved, inches - moved);
-                telemetry.addData("Raw pod counts X / Y", "%d / %d", pinpoint.getEncoderX(), pinpoint.getEncoderY());
+                telemetry.addData("Pod counts this drive X / Y", "%d / %d",
+                        pinpoint.getEncoderX() - lastDriveStartCountX, pinpoint.getEncoderY() - lastDriveStartCountY);
                 telemetry.update();
             }
         }

@@ -54,7 +54,12 @@ public static double SHOOT_SECONDS = 7.0;
             telemetry.addData("Pinpoint X / Y (in)", "%.1f / %.1f",
                     odo.getPosition().getX(DistanceUnit.INCH), odo.getPosition().getY(DistanceUnit.INCH));
             telemetry.addData("Pinpoint heading (deg)", "%.1f", odo.getPosition().getHeading(AngleUnit.DEGREES));
-            telemetry.addData("Raw pod counts X / Y", "%d / %d", odo.getEncoderX(), odo.getEncoderY());
+            // When the motors were cut vs. now: if "now" is much bigger, the robot kept rolling.
+            telemetry.addData("Pinpoint said done at (in)", "%.1f after %.1f s",
+                    drive.lastDriveEndedInches, drive.lastDriveSeconds);
+            // Counts for this drive only. 4-bar pods: about 505 per inch, 12,100 for 24 in.
+            telemetry.addData("Pod counts this drive X / Y", "%d / %d",
+                    odo.getEncoderX() - drive.lastDriveStartCountX, odo.getEncoderY() - drive.lastDriveStartCountY);
         } else {
             telemetry.addLine("No Pinpoint: drove by wheel ticks (1100 per square)");
         }
