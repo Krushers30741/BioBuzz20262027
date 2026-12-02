@@ -113,8 +113,8 @@ public class TeleopDrive extends FTC30741Base {
         if (intake != null && gamepad1.right_bumper) {
             intake.setDirectionForward();
             intake.setPower(0.75);
-            conveyor.setDirectionForward();
-            conveyor.setPower(1.0);
+           // conveyor.setDirectionForward();
+           // conveyor.setPower(1.0);
         }
     }
 
@@ -123,8 +123,8 @@ public class TeleopDrive extends FTC30741Base {
         if (intake != null && active) {
             intake.setDirectionReverse();
             intake.setPower(0.75);
-            conveyor.setDirectionReverse();
-            conveyor.setPower(1.0);
+           // conveyor.setDirectionReverse();
+           // conveyor.setPower(1.0);
             //shooter.setReverseDirection();
             //shooter.setPower(1.0);
             shot.cancel();      // the reverse control owns the conveyor now
@@ -166,6 +166,8 @@ public class TeleopDrive extends FTC30741Base {
                 intake.setPower(0);
             }
             shot.start();
+            conveyor.setDirectionForward();
+            conveyor.setPower(1);
         }
         shot.update();
     }
