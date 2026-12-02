@@ -23,6 +23,9 @@ public class PinpointOdometryOpMode extends LinearOpMode {
 
         telemetry.addLine(RobotSettings.describe());
         telemetry.addLine("Pinpoint Ready!");
+        if (!MecanumDrive.lastDriveReport.isEmpty()) {
+            telemetry.addLine("Last " + MecanumDrive.lastDriveReport);
+        }
         telemetry.update();
 
         waitForStart();

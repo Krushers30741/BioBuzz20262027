@@ -42,34 +42,40 @@ public static double SHOOT_SECONDS = 7.0;
         // Remember where the robot ended, so TeleopDrive carries on from here.
         field.savePose();
 
-        telemetry.addLine("Test complete!");
+        // Let the robot finish rolling before reading where it ended.
+        sleep(500);
+
+        // Build the result once. It is also kept in MecanumDrive.lastDriveReport, so it still shows
+        // on the next INIT screen (Find Square or Pinpoint Odometry) if the Driver Station clears it
+        // when the 30-second auto timer runs out.
+        StringBuilder r = new StringBuilder("Find Square result:");
         if (!drive.lastDriveProblem.isEmpty()) {
-            telemetry.addLine("DRIVE STOPPED: " + drive.lastDriveProblem);
+            r.append("\nDRIVE STOPPED: ").append(drive.lastDriveProblem);
         }
-        // What the Pinpoint thinks happened. Measure how far the robot REALLY went and compare:
-        // it should have moved 24 inches. Raw counts for 24 in with 4-bar pods: about 12,100.
         if (odo != null) {
             odo.update();
-            telemetry.addData("Pinpoint status", odo.getDeviceStatus());
-            telemetry.addData("Pinpoint X / Y (in)", "%.1f / %.1f",
-                    odo.getPosition().getX(DistanceUnit.INCH), odo.getPosition().getY(DistanceUnit.INCH));
-            telemetry.addData("Pinpoint heading (deg)", "%.1f", odo.getPosition().getHeading(AngleUnit.DEGREES));
-            // When the motors were cut vs. now: if "now" is much bigger, the robot kept rolling.
-            telemetry.addData("Pinpoint said done at (in)", "%.1f after %.1f s",
-                    drive.lastDriveEndedInches, drive.lastDriveSeconds);
+            // When the motors were cut vs. where it ended: if "ended" is much bigger, it kept rolling.
+            r.append(String.format("\nPinpoint said done at %.1f in after %.1f s",
+                    drive.lastDriveEndedInches, drive.lastDriveSeconds));
+            r.append(String.format("\nPinpoint X / Y where it ended: %.1f / %.1f in",
+                    odo.getPosition().getX(DistanceUnit.INCH), odo.getPosition().getY(DistanceUnit.INCH)));
+            r.append(String.format("\nHeading: %.1f deg", odo.getPosition().getHeading(AngleUnit.DEGREES)));
             // Counts for this drive only. 4-bar pods: about 505 per inch, 12,100 for 24 in.
-            telemetry.addData("Pod counts this drive X / Y", "%d / %d",
-                    odo.getEncoderX() - drive.lastDriveStartCountX, odo.getEncoderY() - drive.lastDriveStartCountY);
+            r.append(String.format("\nPod counts this drive X / Y: %d / %d",
+                    odo.getEncoderX() - drive.lastDriveStartCountX, odo.getEncoderY() - drive.lastDriveStartCountY));
+            r.append("\nPinpoint status: ").append(odo.getDeviceStatus());
         } else {
-            telemetry.addLine("No Pinpoint: drove by wheel ticks (1100 per square)");
+            r.append("\nNo Pinpoint: drove by wheel ticks (1100 per square)");
         }
-        telemetry.update();
-        // Keep the result on the Driver Station until Stop is pressed.
+        MecanumDrive.lastDriveReport = r.toString();
+
+        // Keep sending the result to the Driver Station until Stop (or the 30-second timer).
         while (opModeIsActive()) {
-            idle();
+            telemetry.addLine("Test complete!");
+            telemetry.addLine(MecanumDrive.lastDriveReport);
+            telemetry.update();
+            sleep(250);
         }
-
-
     }
 
 }

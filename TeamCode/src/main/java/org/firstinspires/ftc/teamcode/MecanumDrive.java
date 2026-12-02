@@ -65,7 +65,7 @@ public class MecanumDrive {
     public static double INCHES_PER_SQUARE = 24.0;
     // driveInches/driveSquares: slow down over the last this-many inches so the robot doesn't
     // slide past the spot, but never below MIN_DRIVE_POWER (too little power and it stalls).
-    public static double SLOW_DOWN_INCHES = 6.0;
+    public static double SLOW_DOWN_INCHES = 12.0;
     public static double MIN_DRIVE_POWER = 0.2;
     // driveInches/driveSquares: keep the robot pointed the way it started, using the Pinpoint's
     // heading. Turn power added per degree it has drifted (3 degrees off * 0.02 = 0.06).
@@ -93,6 +93,8 @@ public class MecanumDrive {
     public double lastDriveSeconds = 0;
     /** Last driveInches/driveSquares: raw pod counts when it started, to show the counts for that drive. */
     public int lastDriveStartCountX = 0, lastDriveStartCountY = 0;
+    /** The last Find Square result, kept until the robot app restarts so the next INIT screen can show it. */
+    public static String lastDriveReport = "";
 
     public MecanumDrive(HardwareMap hw, Telemetry telemetry) {
         this.hardwareMap = hw;

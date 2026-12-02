@@ -140,6 +140,9 @@ public abstract class FTC30741Base extends LinearOpMode implements Clock {
             telemetry.addData("Field aiming", FieldSettings.USE_FIELD_AIM
                     ? (FieldSettings.looksMeasured() ? "ON" : "ON, but the hive is still 0,0 - measure it!")
                     : "off (FieldSettings.USE_FIELD_AIM)");
+            if (!MecanumDrive.lastDriveReport.isEmpty()) {
+                telemetry.addLine("Last " + MecanumDrive.lastDriveReport);
+            }
             telemetry.addLine("Ready - press START");
             telemetry.update();
             sleep(50);
