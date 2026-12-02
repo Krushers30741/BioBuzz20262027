@@ -25,12 +25,19 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
  * <p>Controls (gamepad 1):
  * left stick     - drive forward/back and strafe
  * right stick X  - turn
- * left bumper    - press once: spin up the shooter; the conveyor feeds by itself when at speed.
+ * left bumper    - press once: spin up the shooter; the flapper feeds by itself when at speed.
+ *                  With field aiming on (FieldSettings.USE_FIELD_AIM), the robot also turns to
+ *                  face the hive, picks its speed from the distance, and feeds once aimed.
  *                  (While held it also puts the drive in slow mode.)
- * left trigger   - stop shooter, conveyor and intake
- * right bumper   - hold: run intake and conveyor
- * right trigger  - hold: reverse intake, conveyor and shooter (clear a jam)
+ * right stick X  - while aiming: turning yourself cancels the aim (the shot keeps going)
+ * left trigger   - stop shooter, flapper and intake
+ * right bumper   - hold: run the outside intake
+ * right trigger  - hold: reverse the intake (clear a jam)
  * options        - reset the heading
+ *
+ * Before Start: X = blue, B = red. Dpad left = robot is at spot 1, dpad right = spot 2,
+ * dpad up = carry on from where the auto ended (picked by itself after an auto),
+ * dpad down = position unknown (no aiming).
  */
 @Config
 @TeleOp(name = "TeleopDrive", group = "BIOBUZZ")
@@ -56,6 +63,8 @@ public class TeleopDrive extends FTC30741Base {
     private boolean finalWarningGiven = false;
     private ShotController shot;                 // shooter spin-up and feeding, shared with the autos
     private boolean reverseWasActive = false;    // right trigger held last loop
+    private boolean aiming = false;              // turning to face the hive for this shot
+    private final ElapsedTime aimTimer = new ElapsedTime();
     // Loop timing (shown in Panels): how long one pass of the main loop takes.
     private final ElapsedTime loopTimer = new ElapsedTime();
     private double loopMs = 0;
@@ -74,15 +83,20 @@ public class TeleopDrive extends FTC30741Base {
         // ("flapper"). Parts missing from the configuration just do nothing (robot 2).
         initOpMode(true, true, true, true, false);
         shot = new ShotController(shooter, conveyor,vision);
+        initOdometry();   // the Pinpoint: where the robot is on the field (see FieldSettings)
 
         panelsTelemetry.debug("Ready - press START");
         panelsTelemetry.update(telemetry);
-        waitForStart();
+        // Before Start: pick the alliance and where the robot is (see the controls above).
+        int startSpot = waitForStartPickingField(true,
+                FieldTracker.hasSavedPose() ? SPOT_FROM_AUTO : SPOT_UNKNOWN);
+        startFieldTracking(startSpot);
         loopTimer.reset();
         while (opModeIsActive()) {
             loopMs = loopTimer.milliseconds();   // time since the start of the previous pass
             loopTimer.reset();
             maxLoopMs = Math.max(maxLoopMs, loopMs);
+            field.update();
             engageDrive();
             runIntake();
             reverseIntake();
@@ -102,6 +116,15 @@ public class TeleopDrive extends FTC30741Base {
         double forward = deadband(gamepad1.left_stick_y) * MaxDriveSpeed * slowModeScale;
         double strafe = deadband(gamepad1.left_stick_x) * MaxDriveSpeed * slowModeScale;
         double turn = deadband(gamepad1.right_stick_x) * MaxDriveSpeed * slowModeScale;
+
+        if (aiming && turn != 0) {
+            stopAiming();   // the driver is turning: they're in charge now
+        }
+        if (aiming) {
+            // Keep the front pointed at the hive; the driver can still drive and strafe.
+            drive.driveRobotCentric(forward, strafe, FieldTracker.turnPowerFor(field.aimErrorDeg()));
+            return;
+        }
         drive.driveRobotCentricHeadingHold(forward, strafe, turn);
     }
 
@@ -167,14 +190,35 @@ public class TeleopDrive extends FTC30741Base {
             if (intake != null) {
                 intake.setPower(0);
             }
-            shot.start();       // the flapper starts by itself once the wheel is at speed
+            if (field.canAim()) {
+                // Speed from the distance to the hive; hold the balls until we face it.
+                shot.start(field.shotSpeed());
+                shot.setFeedAllowed(false);
+                aiming = true;
+                aimTimer.reset();
+            } else {
+                shot.start();   // the flapper starts by itself once the wheel is at speed
+            }
+        }
+        if (aiming && !shot.isRunning()) {
+            aiming = false;     // the shot was stopped or cancelled
+        }
+        if (aiming && !shot.isFeedAllowed()
+                && (field.isAimed() || aimTimer.milliseconds() >= FieldSettings.AIM_TIMEOUT_MS)) {
+            shot.setFeedAllowed(true);   // aimed (or gave up aiming): feed
         }
         shot.update();
+    }
+
+    private void stopAiming() {
+        aiming = false;
+        shot.setFeedAllowed(true);
     }
 
     public void stopShooting() {
         if (shooter != null && gamepad1.left_trigger_pressed) {
             shot.stop();
+            aiming = false;
             if (intake != null) {
                 intake.setPower(0);
             }
@@ -197,6 +241,17 @@ public class TeleopDrive extends FTC30741Base {
             panelsTelemetry.addData("shooter PIDF", shooter.getVelocityPidf());
             panelsTelemetry.addData("battery (V)", drive.getBatteryVoltage());
         }
+        // Where the robot thinks it is. Use "hive distance" to fill in FieldSettings.FIELD_SPEED_TABLE.
+        panelsTelemetry.addData("alliance", FieldSettings.alliance);
+        panelsTelemetry.addData("field position from", field.getSource());
+        if (field.isKnown()) {
+            panelsTelemetry.addData("X / Y (in)", String.format("%.1f / %.1f", field.x(), field.y()));
+            panelsTelemetry.addData("field heading (deg)", String.format("%.1f", field.headingDeg()));
+            panelsTelemetry.addData("hive distance (in)", String.format("%.1f", field.hiveDistance()));
+            panelsTelemetry.addData("turn to face hive (deg)", String.format("%.1f", field.aimErrorDeg()));
+        }
+        panelsTelemetry.addData("field aiming", FieldSettings.USE_FIELD_AIM ? (aiming ? "AIMING" : "on") : "off");
+        panelsTelemetry.update(telemetry);   // send it all to Panels, Dashboard and the Driver Station
     }
     private void checkEndgameWarnings() {
         double secondsLeft = TELEOP_DURATION_SECONDS - now();

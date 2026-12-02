@@ -76,6 +76,7 @@ public class ShotController {
     private final VisionSystem vision;
 
     private boolean running = false;       // start() called, not stopped yet
+    private boolean feedAllowed = true;    // false = hold the balls (the robot is still aiming)
     private boolean feeding = false;       // conveyor has been started for this shot
     private boolean paused = false;        // conveyor stopped, waiting for speed to recover
     private boolean wasAtSpeed = false;
@@ -107,7 +108,19 @@ public class ShotController {
     /** Begin spinning up. The conveyor stays off until the wheel is at speed. */
     public void start() {
         if (!canShoot()) return;   // nothing to shoot with on this robot
-        shotSpeed = pickShotSpeed();
+        startAt(pickShotSpeed());
+    }
+
+    /** Begin spinning up at this exact speed (ticks/second), e.g. one picked from the field position. */
+    public void start(double speed) {
+        if (!canShoot()) return;
+        shotDistance = 0;
+        startAt(speed);
+    }
+
+    private void startAt(double speed) {
+        shotSpeed = speed;
+        feedAllowed = true;
         shooter.setForwardDirection();
         shooter.startVelocitySpinUp(shotSpeed);
         conveyor.setDirectionForward();
@@ -154,7 +167,7 @@ public class ShotController {
         if (!feeding) {
             // Start feeding once at speed and settled (or the spin-up safety timeout passes).
             boolean ready = atSpeed && settleTimer.milliseconds() >= SETTLE_MS;
-            if (ready || spinUpTimer.milliseconds() >= SPINUP_TIMEOUT_MS) {
+            if (feedAllowed && (ready || spinUpTimer.milliseconds() >= SPINUP_TIMEOUT_MS)) {
                 feeding = true;
                 conveyor.setPower(1.0);
             }
@@ -231,6 +244,18 @@ public class ShotController {
             update();
         }
         stop();
+    }
+
+    /**
+     * false = don't start feeding yet, even at speed (the robot is still turning to the hive).
+     * start() sets it back to true.
+     */
+    public void setFeedAllowed(boolean allowed) {
+        feedAllowed = allowed;
+    }
+
+    public boolean isFeedAllowed() {
+        return feedAllowed;
     }
 
     public boolean isRunning() {

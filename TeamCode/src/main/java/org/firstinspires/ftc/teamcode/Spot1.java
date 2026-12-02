@@ -18,17 +18,21 @@ public static double SHOOT_SECONDS = 7.0;
         // ("flapper"). Parts missing from the configuration just do nothing (robot 2).
         initOpMode(true, true, true, true, false);
         initVision();
+        initOdometry();   // the Pinpoint: where the robot is on the field (see FieldSettings)
 
         telemetry.addLine("");
         telemetry.update();
-        waitForStart();
+        // Before Start: X = blue, B = red. The robot starts at spot 1.
+        int spot = waitForStartPickingField(false, 1);
+        startFieldTracking(spot);
 
         double giveUpTime = now() + 30.0;
 
         if (opModeIsActive()) {
            // Spin up, feed the balls (pausing/kicking on speed dips), then stop - see ShotController.
             if(shooter!=null) {
-                new ShotController(shooter, conveyor, vision).run(SHOOT_SECONDS, this::opModeIsActive);
+                // With field aiming on (FieldSettings.USE_FIELD_AIM), it turns to the hive first.
+                shootAtHive(new ShotController(shooter, conveyor, vision), SHOOT_SECONDS);
             }
             if(intake!=null) {
                 intake.setPower(0.5);
@@ -45,6 +49,9 @@ public static double SHOOT_SECONDS = 7.0;
 
 
         drive.driveRobotCentric(0, 0, 0);
+
+        // Remember where the robot ended, so TeleopDrive carries on from here.
+        field.savePose();
 
         telemetry.addLine("Spot 1 complete!");
         telemetry.update();

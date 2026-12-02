@@ -15,6 +15,7 @@ public abstract class FTC30741Base extends LinearOpMode implements Clock {
 
     protected MecanumDrive drive;          // the mecanum drivetrain; set by initOpMode(true, ...)
     protected GoBildaPinpointDriver odo;   // the Pinpoint odometry board; set by initOdometry()
+    protected FieldTracker field;          // where the robot is on the field; set by initOdometry()
     protected Intake intake;
     protected Shooter shooter;
     protected VisionSystem vision;
@@ -91,7 +92,122 @@ public abstract class FTC30741Base extends LinearOpMode implements Clock {
      * robot still, in any OpMode that needs odo. Call odo.update() every loop to read position.
      */
     protected void initOdometry() {
-        odo = PinpointOdometryOpMode.setUp(hardwareMap);
+        // A robot without a "pinpoint" in its configuration still runs; it just can't aim.
+        if (hardwareMap.tryGet(GoBildaPinpointDriver.class, "pinpoint") == null) {
+            odo = null;
+            telemetry.addLine("No \"pinpoint\" on this robot - no field position, no aiming");
+        } else {
+            odo = PinpointOdometryOpMode.setUp(hardwareMap);
+        }
+        field = new FieldTracker(odo);
+    }
+
+    /** Spot codes for {@link #waitForStartPickingField}. */
+    protected static final int SPOT_UNKNOWN = 0;
+    protected static final int SPOT_FROM_AUTO = -1;
+
+    /**
+     * Use this INSTEAD of waitForStart(). Before Start, the driver picks the alliance on gamepad 1
+     * (X = blue, B = red). With pickSpot, the driver also picks where the robot is:
+     * dpad left = spot 1, dpad right = spot 2, dpad up = where the last auto ended,
+     * dpad down = unknown (no aiming). Returns the spot picked (1, 2, SPOT_FROM_AUTO or
+     * SPOT_UNKNOWN); without pickSpot it returns defaultSpot.
+     */
+    protected int waitForStartPickingField(boolean pickSpot, int defaultSpot) {
+        int spot = defaultSpot;
+        while (!isStarted() && !isStopRequested()) {
+            if (gamepad1.x) setAlliance(FieldSettings.Alliance.BLUE);
+            if (gamepad1.b) setAlliance(FieldSettings.Alliance.RED);
+            if (pickSpot) {
+                if (gamepad1.dpad_left) spot = 1;
+                if (gamepad1.dpad_right) spot = 2;
+                if (gamepad1.dpad_up && FieldTracker.hasSavedPose()) spot = SPOT_FROM_AUTO;
+                if (gamepad1.dpad_down) spot = SPOT_UNKNOWN;
+            }
+            telemetry.addLine(RobotSettings.describe());
+            telemetry.addData("Alliance (X = blue, B = red)", FieldSettings.alliance);
+            if (pickSpot) {
+                telemetry.addData("Start (dpad: left 1, right 2, up auto, down unknown)",
+                        spot == 1 ? "spot 1" : spot == 2 ? "spot 2"
+                                : spot == SPOT_FROM_AUTO ? "where the auto ended" : "unknown");
+            }
+            if (field == null || !field.hasPinpoint()) {
+                telemetry.addLine("No Pinpoint - no field position");
+            }
+            telemetry.addData("Field aiming", FieldSettings.USE_FIELD_AIM
+                    ? (FieldSettings.looksMeasured() ? "ON" : "ON, but the hive is still 0,0 - measure it!")
+                    : "off (FieldSettings.USE_FIELD_AIM)");
+            telemetry.addLine("Ready - press START");
+            telemetry.update();
+            sleep(50);
+        }
+        waitForStart();
+        return spot;
+    }
+
+    /** Picks our alliance, for field aiming and for the camera's tags. */
+    protected void setAlliance(FieldSettings.Alliance alliance) {
+        FieldSettings.alliance = alliance;
+        ShotController.ALLIANCE = alliance == FieldSettings.Alliance.RED ? "red" : "blue";
+    }
+
+    /** Call right after Start: tells the Pinpoint where the robot is (see waitForStartPickingField). */
+    protected void startFieldTracking(int spot) {
+        if (field == null) return;
+        if (spot == 1 || spot == 2) {
+            field.setStart(FieldSettings.alliance, spot);
+        } else if (spot == SPOT_FROM_AUTO) {
+            field.useSavedPose();
+            setAlliance(FieldSettings.alliance);
+        }
+    }
+
+    /**
+     * Autonomous shot. With field aiming on and a known position, the shooter spins up while the
+     * robot turns to face the hive, feeds once it's aimed, then turns back to the heading it started
+     * from (so the drive path after it is the same). Otherwise it's the plain shot, no turning.
+     * The time includes spin-up and aiming.
+     */
+    protected void shootAtHive(ShotController shot, double seconds) {
+        if (!shot.canShoot()) return;
+        if (field == null || !field.canAim()) {
+            shot.run(seconds, this::opModeIsActive);
+            return;
+        }
+        field.update();
+        double startHeading = field.headingDeg();
+        double end = now() + seconds;
+        double aimEnd = now() + FieldSettings.AIM_TIMEOUT_MS / 1000.0;
+        shot.start(field.shotSpeed());
+        shot.setFeedAllowed(false);   // hold the balls until we're aimed
+        while (opModeIsActive() && now() < end) {
+            field.update();
+            if (!shot.isFeedAllowed()) {
+                if (field.isAimed() || now() >= aimEnd) {
+                    drive.driveRobotCentric(0, 0, 0);
+                    shot.setFeedAllowed(true);
+                } else {
+                    drive.driveRobotCentric(0, 0, FieldTracker.turnPowerFor(field.aimErrorDeg()));
+                }
+            }
+            shot.update();
+        }
+        shot.stop();
+        drive.driveRobotCentric(0, 0, 0);
+        turnToHeading(startHeading, 2.0);
+    }
+
+    /** Turns in place to a field heading (degrees) using the Pinpoint, or gives up after timeoutSec. */
+    protected void turnToHeading(double targetDeg, double timeoutSec) {
+        if (field == null || !field.isKnown()) return;
+        double end = now() + timeoutSec;
+        while (opModeIsActive() && now() < end) {
+            field.update();
+            double error = FieldTracker.angleDiff(targetDeg, field.headingDeg());
+            if (Math.abs(error) <= FieldSettings.AIM_TOLERANCE_DEG) break;
+            drive.driveRobotCentric(0, 0, FieldTracker.turnPowerFor(error));
+        }
+        drive.driveRobotCentric(0, 0, 0);
     }
 
     protected void driveForTime(double forward, double strafe, double turn, double seconds) {
