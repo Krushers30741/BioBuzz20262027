@@ -67,6 +67,9 @@ public class MecanumDrive {
     // slide past the spot, but never below MIN_DRIVE_POWER (too little power and it stalls).
     public static double SLOW_DOWN_INCHES = 12.0;
     public static double MIN_DRIVE_POWER = 0.2;
+    // driveInches/driveSquares: build up to full power over this many seconds instead of jumping
+    // straight to it. A hard launch can make the Pinpoint pods skip and read short. 0 = no ramp.
+    public static double RAMP_UP_SECONDS = 0.5;
     // driveInches/driveSquares: keep the robot pointed the way it started, using the Pinpoint's
     // heading. Turn power added per degree it has drifted (3 degrees off * 0.02 = 0.06).
     public static double DRIVE_HEADING_KP = 0.02;
@@ -428,8 +431,13 @@ public class MecanumDrive {
             // Slow down near the end (power never drops below MIN_DRIVE_POWER).
             double left = inches - moved;
             double scale = 1.0;
+            double minScale = power > 0 ? Math.min(1.0, MIN_DRIVE_POWER / power) : 1.0;
             if (power > 0 && left < SLOW_DOWN_INCHES) {
-                scale = Math.max(left / SLOW_DOWN_INCHES, Math.min(1.0, MIN_DRIVE_POWER / power));
+                scale = Math.max(left / SLOW_DOWN_INCHES, minScale);
+            }
+            // Ramp up at the start (never below MIN_DRIVE_POWER, so it doesn't stall).
+            if (power > 0 && RAMP_UP_SECONDS > 0 && seconds < RAMP_UP_SECONDS) {
+                scale = Math.min(scale, Math.max(seconds / RAMP_UP_SECONDS, minScale));
             }
             // Hold the starting heading. Heading goes UP turning LEFT, but a positive turn power
             // spins the robot RIGHT, so the correction is the opposite sign of the drift.

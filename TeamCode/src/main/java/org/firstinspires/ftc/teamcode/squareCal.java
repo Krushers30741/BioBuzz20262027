@@ -15,6 +15,10 @@ public class squareCal extends FTC30741Base {
 // Total seconds for the shot, spin-up included. Tune live in Dashboard under Spot1.
 public static double SHOOT_SECONDS = 7.0;
 
+// Drive power for the one-square test. Change it live in Dashboard under squareCal
+// (try 0.3 to see if the Pinpoint matches the tape at low speed).
+public static double DRIVE_POWER = 0.75;
+
     @Override
     public void runOpMode() throws InterruptedException {
         // Drive, outside intake ("Intake"), shooter ("shooter" + "shooter2") and inside intake
@@ -32,7 +36,7 @@ public static double SHOOT_SECONDS = 7.0;
         double giveUpTime = now() + 30.0;
 
         if (opModeIsActive()) {
-           drive.driveSquares(1, 0.75, 0, 0, this::opModeIsActive);
+           drive.driveSquares(1, DRIVE_POWER, 0, 0, this::opModeIsActive);
            telemetry.update();
         }
 
