@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode;
 
 
 import com.acmerobotics.dashboard.config.Config;
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -16,6 +17,7 @@ import java.util.function.BooleanSupplier;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 
 /**
  * Drives the robot around. Owns the four drive motors and the Control Hub's built-in IMU,
@@ -54,6 +56,12 @@ public class MecanumDrive {
     private Telemetry telemetry;
     private final DcMotorEx leftFront, leftBack, rightFront, rightBack;
     private final IMU imu;
+    // The Pinpoint, for driving a real distance (driveSquares / driveInches). null = no Pinpoint,
+    // so those fall back to counting wheel ticks. Set by FTC30741Base.initOdometry().
+    private GoBildaPinpointDriver pinpoint;
+
+    // One field tile (square) is 2 feet.
+    public static double INCHES_PER_SQUARE = 24.0;
 
     public MecanumDrive(HardwareMap hw, Telemetry telemetry) {
         this.hardwareMap = hw;
@@ -290,8 +298,69 @@ public class MecanumDrive {
         return true;
     }
 
+    /** Wheel ticks for a number of squares. Only used when there's no Pinpoint (see driveSquares). */
     public double squares(double numOfSquares) {
         return 1100 * numOfSquares;
+    }
+
+    /** Lets driveSquares / driveInches measure with the Pinpoint. null = count wheel ticks instead. */
+    public void setPinpoint(GoBildaPinpointDriver pinpoint) {
+        this.pinpoint = pinpoint;
+    }
+
+    /**
+     * Drives a number of field squares (2 feet each) in the direction of forward/strafe, stopping
+     * when the Pinpoint says the robot has really moved that far. Without a Pinpoint it counts
+     * wheel ticks with squares() like before. Pass {@code this::opModeIsActive} as isActive.
+     */
+    public void driveSquares(double numOfSquares, double forward, double strafe, double turn, BooleanSupplier isActive) {
+        if (pinpoint == null) {
+            driveTicks(squares(numOfSquares), forward, strafe, turn, isActive);
+            return;
+        }
+        driveInches(numOfSquares * INCHES_PER_SQUARE, forward, strafe, turn, isActive);
+    }
+
+    /**
+     * Drives until the Pinpoint says the robot has moved {@code inches} (straight-line distance from
+     * where it started, any direction), or until isActive turns false. Without a Pinpoint it does
+     * nothing, so use driveSquares if the robot might not have one.
+     */
+    public void driveInches(double inches, double forward, double strafe, double turn, BooleanSupplier isActive) {
+        if (pinpoint == null) return;
+        double[] start = pinpointPosition();
+        while (isActive.getAsBoolean() && !pinpointTravelled(start, inches)) {
+            driveRobotCentricHeadingHold(-forward, strafe, turn);
+            if (telemetry != null) {
+                telemetry.addData("inches moved", "%.1f of %.1f", inchesFrom(start), inches);
+                telemetry.update();
+            }
+        }
+        holdingHeading = false;   // next move locks onto its own starting heading
+        driveRobotCentric(0, 0, 0);
+    }
+
+    /**
+     * The Pinpoint version of wheelsTravelled: true once the robot is at least {@code inches} away
+     * from {@code start} (from pinpointPosition()), in any direction.
+     */
+    public boolean pinpointTravelled(double[] start, double inches) {
+        return inchesFrom(start) >= inches;
+    }
+
+    /** Straight-line inches from start to where the Pinpoint says the robot is now. */
+    public double inchesFrom(double[] start) {
+        double[] now = pinpointPosition();
+        return Math.hypot(now[0] - start[0], now[1] - start[1]);
+    }
+
+    /** {x, y} in inches from the Pinpoint, freshly read. {0, 0} without a Pinpoint. */
+    public double[] pinpointPosition() {
+        if (pinpoint == null) return new double[] {0, 0};
+        pinpoint.update();
+        return new double[] {
+                pinpoint.getPosition().getX(DistanceUnit.INCH),
+                pinpoint.getPosition().getY(DistanceUnit.INCH)};
     }
 }
 

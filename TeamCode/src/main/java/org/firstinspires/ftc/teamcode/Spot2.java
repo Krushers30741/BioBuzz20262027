@@ -48,8 +48,8 @@ public static double SHOOT_SECONDS = 12.0;
                 }
             }
 
-            drive.driveTicks(drive.squares(0.75), -0.75, 0, 0, this::opModeIsActive);
-            drive.driveTicks(drive.squares(3), 0, -0.75, 0, this::opModeIsActive);
+            drive.driveSquares(0.75, -0.75, 0, 0, this::opModeIsActive);
+            drive.driveSquares(3, 0, -0.75, 0, this::opModeIsActive);
             drive.driveRobotCentric(0, 0, 0);
 
             telemetry.update();

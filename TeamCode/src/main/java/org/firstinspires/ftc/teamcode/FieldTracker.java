@@ -110,16 +110,26 @@ public class FieldTracker {
         return odo == null ? 0 : odo.getPosition().getHeading(AngleUnit.DEGREES);
     }
 
+    /** Inches from the center of the robot to a spot on the field (field coordinates). */
+    public double distanceTo(double targetX, double targetY) {
+        return Math.hypot(targetX - x(), targetY - y());
+    }
+
+    /** The heading (degrees) the robot needs to point its front at a spot on the field. */
+    public double headingToDeg(double targetX, double targetY) {
+        return Math.toDegrees(Math.atan2(targetY - y(), targetX - x()));
+    }
+
     /** Inches from the center of the robot to the center of our hive. */
     public double hiveDistance() {
         double[] hive = FieldSettings.hive(FieldSettings.alliance);
-        return Math.hypot(hive[0] - x(), hive[1] - y());
+        return distanceTo(hive[0], hive[1]);
     }
 
     /** The heading (degrees) the robot needs to face the hive. */
     public double hiveHeadingDeg() {
         double[] hive = FieldSettings.hive(FieldSettings.alliance);
-        return Math.toDegrees(Math.atan2(hive[1] - y(), hive[0] - x()));
+        return headingToDeg(hive[0], hive[1]);
     }
 
     /** Degrees the robot must turn to face the hive (+ = turn left), from -180 to 180. */

@@ -100,6 +100,9 @@ public abstract class FTC30741Base extends LinearOpMode implements Clock {
             odo = PinpointOdometryOpMode.setUp(hardwareMap);
         }
         field = new FieldTracker(odo);
+        if (drive != null) {
+            drive.setPinpoint(odo);   // driveSquares measures with the Pinpoint (wheel ticks if null)
+        }
     }
 
     /** Spot codes for {@link #waitForStartPickingField}. */
@@ -195,6 +198,24 @@ public abstract class FTC30741Base extends LinearOpMode implements Clock {
         shot.stop();
         drive.driveRobotCentric(0, 0, 0);
         turnToHeading(startHeading, 2.0);
+    }
+
+    /**
+     * Turns in place so the robot's FRONT points at a spot on the field, or gives up after
+     * timeoutSec. Give the spot in FieldSettings' field coordinates, measured on the RED side
+     * (inches, 0,0 = field center); on blue it's mirrored, like everything in FieldSettings.
+     * Needs a known position (an auto that started at spot 1 or 2), otherwise it does nothing.
+     */
+    protected void pointAt(double redX, double redY, double timeoutSec) {
+        if (field == null || !field.isKnown()) return;
+        field.update();
+        double[] target = FieldSettings.forAlliance(FieldSettings.alliance, redX, redY);
+        turnToHeading(field.headingToDeg(target[0], target[1]), timeoutSec);
+    }
+
+    /** Turns in place so the robot's front points at our hive. */
+    protected void pointAtHive(double timeoutSec) {
+        pointAt(FieldSettings.RED_HIVE_X, FieldSettings.RED_HIVE_Y, timeoutSec);
     }
 
     /** Turns in place to a field heading (degrees) using the Pinpoint, or gives up after timeoutSec. */

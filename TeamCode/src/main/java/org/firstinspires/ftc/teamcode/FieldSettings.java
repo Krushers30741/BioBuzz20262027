@@ -105,6 +105,12 @@ public class FieldSettings {
         return new double[] {p[0], p[1]};
     }
 
+    /** A spot measured on the RED side, turned into this alliance's spot {x, y}. */
+    public static double[] forAlliance(Alliance a, double redX, double redY) {
+        double[] p = mirror(a, redX, redY, 0);
+        return new double[] {p[0], p[1]};
+    }
+
     /** Blue is red flipped across the X axis: same X, -Y, -heading. */
     private static double[] mirror(Alliance a, double x, double y, double heading) {
         if (a == Alliance.BLUE) {
