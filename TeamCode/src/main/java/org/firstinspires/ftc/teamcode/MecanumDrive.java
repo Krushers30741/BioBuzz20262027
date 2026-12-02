@@ -62,6 +62,13 @@ public class MecanumDrive {
 
     // One field tile (square) is 2 feet.
     public static double INCHES_PER_SQUARE = 24.0;
+    // driveInches/driveSquares: slow down over the last this-many inches so the robot doesn't
+    // slide past the spot, but never below MIN_DRIVE_POWER (too little power and it stalls).
+    public static double SLOW_DOWN_INCHES = 6.0;
+    public static double MIN_DRIVE_POWER = 0.2;
+    // driveInches/driveSquares: keep the robot pointed the way it started, using the Pinpoint's
+    // heading. Turn power added per degree it has drifted (3 degrees off * 0.02 = 0.06).
+    public static double DRIVE_HEADING_KP = 0.02;
 
     public MecanumDrive(HardwareMap hw, Telemetry telemetry) {
         this.hardwareMap = hw;
@@ -323,14 +330,31 @@ public class MecanumDrive {
 
     /**
      * Drives until the Pinpoint says the robot has moved {@code inches} (straight-line distance from
-     * where it started, any direction), or until isActive turns false. Without a Pinpoint it does
-     * nothing, so use driveSquares if the robot might not have one.
+     * where it started, any direction), or until isActive turns false. It keeps the robot pointed
+     * the way it started (Pinpoint heading) and slows down over the last SLOW_DOWN_INCHES. Without
+     * a Pinpoint it does nothing, so use driveSquares if the robot might not have one.
      */
     public void driveInches(double inches, double forward, double strafe, double turn, BooleanSupplier isActive) {
         if (pinpoint == null) return;
         double[] start = pinpointPosition();
+        double startHeading = pinpoint.getPosition().getHeading(AngleUnit.DEGREES);
+        double power = Math.max(Math.abs(forward), Math.abs(strafe));
         while (isActive.getAsBoolean() && !pinpointTravelled(start, inches)) {
-            driveRobotCentricHeadingHold(-forward, strafe, turn);
+            // Slow down near the end (power never drops below MIN_DRIVE_POWER).
+            double left = inches - inchesFrom(start);
+            double scale = 1.0;
+            if (power > 0 && left < SLOW_DOWN_INCHES) {
+                scale = Math.max(left / SLOW_DOWN_INCHES, Math.min(1.0, MIN_DRIVE_POWER / power));
+            }
+            // Hold the starting heading. Heading goes UP turning LEFT, but a positive turn power
+            // spins the robot RIGHT, so the correction is the opposite sign of the drift.
+            double heading = pinpoint.getPosition().getHeading(AngleUnit.DEGREES);
+            double drift = startHeading - heading;
+            while (drift > 180) drift -= 360;
+            while (drift < -180) drift += 360;
+            double correction = turn != 0 ? turn : -DRIVE_HEADING_KP * drift;
+            correction = Math.max(-HEADING_MAX_CORRECTION, Math.min(HEADING_MAX_CORRECTION, correction));
+            driveRobotCentric(-forward * scale, strafe * scale, correction);
             if (telemetry != null) {
                 telemetry.addData("inches moved", "%.1f of %.1f", inchesFrom(start), inches);
                 telemetry.update();
