@@ -70,6 +70,17 @@ public class MecanumDrive {
     // driveInches/driveSquares: build up to full power over this many seconds instead of jumping
     // straight to it. A hard launch can make the Pinpoint pods skip and read short. 0 = no ramp.
     public static double RAMP_UP_SECONDS = 0.5;
+    // driveInches/driveSquares: the robot keeps rolling after the motors stop (about 6 in at 0.75
+    // power on robot 2). So cut the motors early by the distance it will roll at its current speed:
+    // roll = speed * speed / (2 * BRAKE_DECEL). BRAKE_DECEL is how fast it slows with the motors
+    // braking, in inches per second per second. Bigger = cuts later. 0 = don't cut early.
+    public static double BRAKE_DECEL = 90;
+    // After stopping, if the robot is still more than FINISH_TOLERANCE_INCHES off the spot (short
+    // or past it), creep back to it at FINISH_POWER for up to FINISH_SECONDS. false = don't.
+    public static boolean FINISH_CORRECTION = true;
+    public static double FINISH_TOLERANCE_INCHES = 0.75;
+    public static double FINISH_POWER = 0.2;
+    public static double FINISH_SECONDS = 1.5;
     // driveInches/driveSquares: keep the robot pointed the way it started, using the Pinpoint's
     // heading. Turn power added per degree it has drifted (3 degrees off * 0.02 = 0.06).
     public static double DRIVE_HEADING_KP = 0.02;
@@ -96,6 +107,10 @@ public class MecanumDrive {
     public double lastDriveSeconds = 0;
     /** Last driveInches/driveSquares: raw pod counts when it started, to show the counts for that drive. */
     public int lastDriveStartCountX = 0, lastDriveStartCountY = 0;
+    /** Last driveInches/driveSquares: robot speed (in/s) when the motors were cut. */
+    public double lastDriveCutSpeed = 0;
+    /** Last driveInches/driveSquares: how far along the line it ended up after the finish creep. */
+    public double lastDriveFinalInches = 0;
     /** The last Find Square result, kept until the robot app restarts so the next INIT screen can show it. */
     public static String lastDriveReport = "";
 
@@ -400,6 +415,8 @@ public class MecanumDrive {
         lastDriveStartCountY = pinpoint.getEncoderY();
         lastDriveEndedInches = 0;
         lastDriveSeconds = 0;
+        lastDriveCutSpeed = 0;
+        lastDriveFinalInches = 0;
         while (isActive.getAsBoolean()) {
             // Read the Pinpoint ONCE per loop and use that reading for everything below.
             pinpoint.update();
@@ -408,10 +425,13 @@ public class MecanumDrive {
             double heading = pose.getHeading(AngleUnit.DEGREES);
             double moved = Math.hypot(here[0] - start[0], here[1] - start[1]);
             double seconds = (System.nanoTime() - startNanos) / 1e9;
+            double speed = Math.hypot(pinpoint.getVelX(DistanceUnit.INCH), pinpoint.getVelY(DistanceUnit.INCH));
+            double roll = BRAKE_DECEL > 0 ? Math.min(inches, speed * speed / (2 * BRAKE_DECEL)) : 0;
             lastDriveEndedInches = moved;
             lastDriveSeconds = seconds;
-            if (moved >= inches) {
-                break;   // the Pinpoint says we're there
+            lastDriveCutSpeed = speed;
+            if (moved + roll >= inches) {
+                break;   // the Pinpoint says we're there (or will be once it rolls to a stop)
             }
             // How far we've gone in the direction we MEANT to go (negative = the wrong way).
             double along = dirX * (here[0] - start[0]) + dirY * (here[1] - start[1]);
@@ -470,8 +490,58 @@ public class MecanumDrive {
                 telemetry.update();
             }
         }
+        driveRobotCentric(0, 0, 0);
+        finishAtSpot(inches, forward, strafe, start, startHeading, dirX, dirY, len, isActive);
         holdingHeading = false;   // next move locks onto its own starting heading
         driveRobotCentric(0, 0, 0);
+    }
+
+    /**
+     * After driveInches stops: let the robot stop rolling, then creep forward or back along the
+     * line until it is within FINISH_TOLERANCE_INCHES of the spot (or FINISH_SECONDS runs out).
+     */
+    private void finishAtSpot(double inches, double forward, double strafe, double[] start,
+                              double startHeading, double dirX, double dirY, double len,
+                              BooleanSupplier isActive) {
+        // Wait until it has stopped rolling (or half a second).
+        long settleBy = System.nanoTime() + 500_000_000L;
+        while (isActive.getAsBoolean() && System.nanoTime() < settleBy) {
+            pinpoint.update();
+            double speed = Math.hypot(pinpoint.getVelX(DistanceUnit.INCH), pinpoint.getVelY(DistanceUnit.INCH));
+            if (speed < 1.0) break;
+        }
+        lastDriveFinalInches = alongLine(start, dirX, dirY);
+        if (!FINISH_CORRECTION || len <= 0) return;
+
+        long giveUp = System.nanoTime() + (long) (FINISH_SECONDS * 1e9);
+        double unitF = forward / len, unitS = strafe / len;   // the direction we drove, power 1
+        while (isActive.getAsBoolean() && System.nanoTime() < giveUp) {
+            double along = alongLine(start, dirX, dirY);
+            lastDriveFinalInches = along;
+            double error = inches - along;   // + = short of the spot, - = past it
+            if (Math.abs(error) <= FINISH_TOLERANCE_INCHES) break;
+            double p = error > 0 ? FINISH_POWER : -FINISH_POWER;
+            double heading = pinpoint.getPosition().getHeading(AngleUnit.DEGREES);
+            double drift = startHeading - heading;
+            while (drift > 180) drift -= 360;
+            while (drift < -180) drift += 360;
+            double correction = Math.max(-HEADING_MAX_CORRECTION,
+                    Math.min(HEADING_MAX_CORRECTION, -DRIVE_HEADING_KP * drift));
+            driveRobotCentric(-unitF * p, unitS * p, correction);
+        }
+        driveRobotCentric(0, 0, 0);
+        // Final reading once it has stopped.
+        long stopBy = System.nanoTime() + 200_000_000L;
+        while (isActive.getAsBoolean() && System.nanoTime() < stopBy) {
+            pinpoint.update();
+        }
+        lastDriveFinalInches = alongLine(start, dirX, dirY);
+    }
+
+    /** Inches the robot has gone from start along the line it meant to drive (fresh Pinpoint read). */
+    private double alongLine(double[] start, double dirX, double dirY) {
+        double[] now = pinpointPosition();
+        return dirX * (now[0] - start[0]) + dirY * (now[1] - start[1]);
     }
 
     /** Stop the drive and leave a message on the Driver Station saying why. */

@@ -59,8 +59,9 @@ public static double DRIVE_POWER = 0.75;
         if (odo != null) {
             odo.update();
             // When the motors were cut vs. where it ended: if "ended" is much bigger, it kept rolling.
-            r.append(String.format("\nPinpoint said done at %.1f in after %.1f s",
-                    drive.lastDriveEndedInches, drive.lastDriveSeconds));
+            r.append(String.format("\nMotors cut at %.1f in, %.0f in/s, after %.1f s",
+                    drive.lastDriveEndedInches, drive.lastDriveCutSpeed, drive.lastDriveSeconds));
+            r.append(String.format("\nAfter the finish creep: %.1f in along the line", drive.lastDriveFinalInches));
             r.append(String.format("\nPinpoint X / Y where it ended: %.1f / %.1f in",
                     odo.getPosition().getX(DistanceUnit.INCH), odo.getPosition().getY(DistanceUnit.INCH)));
             r.append(String.format("\nHeading: %.1f deg", odo.getPosition().getHeading(AngleUnit.DEGREES)));
