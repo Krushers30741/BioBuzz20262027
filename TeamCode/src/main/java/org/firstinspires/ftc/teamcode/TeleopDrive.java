@@ -226,21 +226,26 @@ public class TeleopDrive extends FTC30741Base {
     }
 
     public void showTelemetry() {
-        panelsTelemetry.addData("heading (deg)", drive.getHeadingDegrees());
-        panelsTelemetry.addData("slow mode", gamepad1.left_bumper ? "ON" : "off");
+        // Same shooter and intake lines as the "Test - Shooter and Intakes" OpMode.
         if (shooter != null) {
-            panelsTelemetry.addData("shooter target", shooter.getTargetVelocity());
-            panelsTelemetry.addData("shooter velocity", shooter.getShooterMotorVelocity());
-            panelsTelemetry.addData("shooter at speed", shooter.atSpeed());
-            panelsTelemetry.addData("conveyor feeding", shot.isFeeding());
-            panelsTelemetry.addData("kick active", shot.isKickActive());
-            panelsTelemetry.addData("conveyor paused", shot.isPaused());
-            panelsTelemetry.addData("shots (speed dips)", shot.getDipCount());
-            panelsTelemetry.addData("last dip lowest speed", shot.getLastDipLowSpeed());
-            panelsTelemetry.addData("last recovery (ms)", shot.getLastRecoveryMs());
-            panelsTelemetry.addData("shooter PIDF", shooter.getVelocityPidf());
-            panelsTelemetry.addData("battery (V)", drive.getBatteryVoltage());
+            double ticksPerSec = shooter.getShooterMotorVelocity();
+            panelsTelemetry.addData("Shooter", shot.isRunning() ? "ON" : "off");
+            panelsTelemetry.addData("Target speed (ticks/s)", String.format("%.0f", shooter.getTargetVelocity()));
+            panelsTelemetry.addData("Shooter ticks/s", String.format("%.0f", ticksPerSec));
+            panelsTelemetry.addData("Shooter RPM", String.format("%.0f",
+                    ticksPerSec / TestShooterAndIntakes.TICKS_PER_REV * 60.0));
+            // A motor port can't measure its own voltage, so this is the battery voltage the
+            // hub feeds the shooter motor (it dips when the shooter pulls hard).
+            panelsTelemetry.addData("Shooter volts (battery)", String.format("%.2f", drive.getBatteryVoltage()));
+            panelsTelemetry.addData("Shooter amps", String.format("%.2f", shooter.getShooterMotorAmps()));
+            panelsTelemetry.addData("Shooter2 amps", shooter.hasShooter2()
+                    ? String.format("%.2f", shooter.getShooter2MotorAmps()) : "no shooter2");
+            panelsTelemetry.addData("At speed", shooter.atSpeed());
         }
+        boolean reversing = gamepad1.right_trigger > 0;
+        panelsTelemetry.addData("Outside intake", reversing ? "REVERSE" : (gamepad1.right_bumper ? "ON" : "off"));
+        panelsTelemetry.addData("Inside intake", reversing ? "REVERSE" : (shot.isFeeding() ? "ON" : "off"));
+
         // Where the robot thinks it is. Use "hive distance" to fill in FieldSettings.FIELD_SPEED_TABLE.
         panelsTelemetry.addData("alliance", FieldSettings.alliance);
         panelsTelemetry.addData("field position from", field.getSource());
