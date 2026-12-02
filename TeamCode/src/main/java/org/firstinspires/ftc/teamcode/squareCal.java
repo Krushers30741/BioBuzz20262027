@@ -40,7 +40,14 @@ public static double SHOOT_SECONDS = 7.0;
         field.savePose();
 
         telemetry.addLine("Test complete!");
+        if (!drive.lastDriveProblem.isEmpty()) {
+            telemetry.addLine("DRIVE STOPPED: " + drive.lastDriveProblem);
+        }
         telemetry.update();
+        // Keep the result on the Driver Station until Stop is pressed.
+        while (opModeIsActive()) {
+            idle();
+        }
 
 
     }

@@ -76,6 +76,16 @@ public class MecanumDrive {
     public static boolean HOLD_LINE = true;
     public static double LINE_KP = 0.05;
     public static double LINE_MAX = 0.3;
+    // driveInches/driveSquares SAFETY STOPS, so a Pinpoint problem can't send the robot across the field:
+    // give up after 1.5 s + this many seconds per square,
+    public static double DRIVE_SECONDS_PER_SQUARE = 3.0;
+    // stop if the Pinpoint has seen less than 1 inch of movement after this many seconds,
+    public static double NO_MOVE_SECONDS = 1.0;
+    // and stop if the robot has gone this many inches the WRONG way.
+    public static double WRONG_WAY_INCHES = 3.0;
+
+    /** Why the last driveInches/driveSquares stopped early, or "" if it finished normally. */
+    public String lastDriveProblem = "";
 
     public MecanumDrive(HardwareMap hw, Telemetry telemetry) {
         this.hardwareMap = hw;
@@ -344,7 +354,23 @@ public class MecanumDrive {
      */
     public void driveInches(double inches, double forward, double strafe, double turn, BooleanSupplier isActive) {
         if (pinpoint == null) return;
+        lastDriveProblem = "";
+
+        // Make sure the Pinpoint is working before trusting it (wait up to 1 s if it's still starting).
+        long readyBy = System.nanoTime() + 1_000_000_000L;
+        pinpoint.update();
+        while (isActive.getAsBoolean() && pinpoint.getDeviceStatus() != GoBildaPinpointDriver.DeviceStatus.READY
+                && System.nanoTime() < readyBy) {
+            pinpoint.update();
+        }
+        if (pinpoint.getDeviceStatus() != GoBildaPinpointDriver.DeviceStatus.READY) {
+            stopDrive("Pinpoint not ready: " + pinpoint.getDeviceStatus() + " - didn't drive");
+            return;
+        }
+
         double[] start = pinpointPosition();
+        long startNanos = System.nanoTime();
+        double timeoutSec = 1.5 + inches / INCHES_PER_SQUARE * DRIVE_SECONDS_PER_SQUARE;
         double startHeading = pinpoint.getPosition().getHeading(AngleUnit.DEGREES);
         double power = Math.max(Math.abs(forward), Math.abs(strafe));
         // The direction we mean to travel, on the field: forward/strafe turned by the start heading.
@@ -358,6 +384,24 @@ public class MecanumDrive {
             dirY = robotX * Math.sin(startRad) + robotY * Math.cos(startRad);
         }
         while (isActive.getAsBoolean() && !pinpointTravelled(start, inches)) {
+            double[] here = pinpointPosition();
+            double moved = inchesFrom(start);
+            double seconds = (System.nanoTime() - startNanos) / 1e9;
+            // How far we've gone in the direction we MEANT to go (negative = the wrong way).
+            double along = dirX * (here[0] - start[0]) + dirY * (here[1] - start[1]);
+            if (seconds > timeoutSec) {
+                stopDrive(String.format("Timed out after %.1f s, Pinpoint saw %.1f of %.1f in", seconds, moved, inches));
+                return;
+            }
+            if (seconds > NO_MOVE_SECONDS && moved < 1.0) {
+                stopDrive("Pinpoint sees no movement (pods plugged in? status " + pinpoint.getDeviceStatus() + ")");
+                return;
+            }
+            if (len > 0 && along < -WRONG_WAY_INCHES) {
+                stopDrive(String.format("Moving the WRONG way per the Pinpoint (%.1f in) - check pod directions", along));
+                return;
+            }
+
             // Slow down near the end (power never drops below MIN_DRIVE_POWER).
             double left = inches - inchesFrom(start);
             double scale = 1.0;
@@ -388,12 +432,27 @@ public class MecanumDrive {
             }
             driveRobotCentric(-f, st, correction);
             if (telemetry != null) {
-                telemetry.addData("inches moved", "%.1f of %.1f", inchesFrom(start), inches);
+                telemetry.addData("Pinpoint status", pinpoint.getDeviceStatus());
+                telemetry.addData("X / Y (in)", "%.1f / %.1f", here[0], here[1]);
+                telemetry.addData("Heading (deg)", "%.1f", heading);
+                telemetry.addData("Moved / to go (in)", "%.1f / %.1f", moved, inches - moved);
+                telemetry.addData("Raw pod counts X / Y", "%d / %d", pinpoint.getEncoderX(), pinpoint.getEncoderY());
                 telemetry.update();
             }
         }
         holdingHeading = false;   // next move locks onto its own starting heading
         driveRobotCentric(0, 0, 0);
+    }
+
+    /** Stop the drive and leave a message on the Driver Station saying why. */
+    private void stopDrive(String why) {
+        driveRobotCentric(0, 0, 0);
+        holdingHeading = false;
+        lastDriveProblem = why;
+        if (telemetry != null) {
+            telemetry.addLine("DRIVE STOPPED: " + why);
+            telemetry.update();
+        }
     }
 
     /**
