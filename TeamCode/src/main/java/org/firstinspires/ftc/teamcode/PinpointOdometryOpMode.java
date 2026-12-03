@@ -48,7 +48,7 @@ public class PinpointOdometryOpMode extends LinearOpMode {
             telemetry.addData("X (in)", "%.2f", xInches);
             telemetry.addData("Y (in)", "%.2f", yInches);
             telemetry.addData("Heading (deg)", "%.2f", headingDeg);
-            // Pod counts since Start was pressed. 4-bar pods: about 505 per inch (12,100 per square).
+            // Pod counts since Start was pressed. 4-bar pods: about 505 per inch (11,900 per 23.5 in square).
             telemetry.addData("Pod counts since Start X / Y", "%d / %d",
                     odo.getEncoderX() - startCountX, odo.getEncoderY() - startCountY);
             telemetry.update();

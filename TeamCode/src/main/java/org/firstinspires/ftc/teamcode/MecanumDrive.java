@@ -61,8 +61,8 @@ public class MecanumDrive {
     // so those fall back to counting wheel ticks. Set by FTC30741Base.initOdometry().
     private GoBildaPinpointDriver pinpoint;
 
-    // One field tile (square) is 2 feet.
-    public static double INCHES_PER_SQUARE = 24.0;
+    // One field tile (square) is 23.5 inches (measured on the field, not quite 2 feet).
+    public static double INCHES_PER_SQUARE = 23.5;
     // driveInches/driveSquares: slow down over the last this-many inches so the robot doesn't
     // slide past the spot, but never below MIN_DRIVE_POWER (too little power and it stalls).
     public static double SLOW_DOWN_INCHES = 12.0;
@@ -360,7 +360,7 @@ public class MecanumDrive {
     }
 
     /**
-     * Drives a number of field squares (2 feet each) in the direction of forward/strafe, stopping
+     * Drives a number of field squares (INCHES_PER_SQUARE, 23.5 in each) in the direction of forward/strafe, stopping
      * when the Pinpoint says the robot has really moved that far. Without a Pinpoint it counts
      * wheel ticks with squares() like before. Pass {@code this::opModeIsActive} as isActive.
      */
