@@ -53,8 +53,10 @@ public class RobotSettings {
         // Measured Nov 30: forward pod 193.5 mm RIGHT of center, strafe pod 10 mm FORWARD.
         s.forwardPodSidewaysMm = 1.0;
         s.strafePodForwardMm = 16.0;
-        s.forwardPodDirection = GoBildaPinpointDriver.EncoderDirection.FORWARD;
-        s.strafePodDirection = GoBildaPinpointDriver.EncoderDirection.FORWARD;
+        // Dec 4 push tests: pushing forward read X -24.85 in, pushing left read Y -25.20 in, so
+        // both pods count backward on robot 1. REVERSED flips them.
+        s.forwardPodDirection = GoBildaPinpointDriver.EncoderDirection.REVERSED;
+        s.strafePodDirection = GoBildaPinpointDriver.EncoderDirection.REVERSED;
 
         // TODO MEASURE: robot 1's camera position. Left at 0 for now, which means distances are
         //   measured from the camera lens, exactly like before. When you fill these in, distances
