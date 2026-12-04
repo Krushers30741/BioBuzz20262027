@@ -38,7 +38,9 @@ public static double SHOOT_SECONDS = 7.0;
                 intake.setPower(0.5);
             }
             drive.driveSquares(1, 0.75, 0, 0, this::opModeIsActive);
+            recordLeg("1 square forward");
            drive.driveSquares(4, 0, -0.75, 0, this::opModeIsActive);
+            recordLeg("4 squares sideways");
            //drive.driveSquares(7, 0.75, 0, 0, this::opModeIsActive);
 
             if(intake!=null) {
@@ -53,8 +55,8 @@ public static double SHOOT_SECONDS = 7.0;
         // Remember where the robot ended, so TeleopDrive carries on from here.
         field.savePose();
 
-        telemetry.addLine("Spot 1 complete!");
-        telemetry.update();
+        // Keep how each leg went (and why, if a drive stopped early) on screen until Stop.
+        showResultsUntilStop("Spot 1 complete!");
 
 
     }

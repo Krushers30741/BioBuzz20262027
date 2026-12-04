@@ -3,6 +3,12 @@ package org.firstinspires.ftc.teamcode;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Base class for all FTC30741 OpModes — BIOBUZZ (2026-2027) season.
  *
@@ -256,6 +262,53 @@ public abstract class FTC30741Base extends LinearOpMode implements Clock {
     protected void wait(double seconds) {
         double endTime = now() + seconds;
         while (opModeIsActive() && now() < endTime) {
+        }
+    }
+
+
+    // ---- Auto results: what each drive leg did, kept on screen at the end ----
+    private final List<String> legResults = new ArrayList<>();
+
+    /**
+     * Call right after a drive.driveSquares(...) leg. Remembers how far that leg went and, if the
+     * drive stopped early, why ("DRIVE STOPPED: ..."). showResultsUntilStop shows them all.
+     */
+    protected void recordLeg(String name) {
+        if (drive == null) return;
+        if (odo == null) {
+            legResults.add(name + ": drove by wheel ticks (no Pinpoint)");
+            return;
+        }
+        double went = drive.lastDriveProblem.isEmpty() ? drive.lastDriveFinalInches : drive.lastDriveEndedInches;
+        String line = String.format("%s: went %.1f of %.1f in", name, went, drive.lastDriveTargetInches);
+        if (!drive.lastDriveProblem.isEmpty()) {
+            line += "\n  DRIVE STOPPED: " + drive.lastDriveProblem;
+        }
+        legResults.add(line);
+    }
+
+    /**
+     * Shows the auto's result (each leg from recordLeg, plus where the Pinpoint says the robot
+     * ended) on the Driver Station until Stop. Also keeps it for the next INIT screen, in case the
+     * 30-second auto timer clears the Driver Station.
+     */
+    protected void showResultsUntilStop(String title) {
+        StringBuilder r = new StringBuilder(title);
+        for (String leg : legResults) {
+            r.append("\n").append(leg);
+        }
+        if (odo != null) {
+            odo.update();
+            r.append(String.format("\nPinpoint X / Y: %.1f / %.1f in, heading %.1f deg",
+                    odo.getPosition().getX(DistanceUnit.INCH), odo.getPosition().getY(DistanceUnit.INCH),
+                    odo.getPosition().getHeading(AngleUnit.DEGREES)));
+            r.append("\nPinpoint status: ").append(odo.getDeviceStatus());
+        }
+        MecanumDrive.lastDriveReport = r.toString();
+        while (opModeIsActive()) {
+            telemetry.addLine(MecanumDrive.lastDriveReport);
+            telemetry.update();
+            sleep(250);
         }
     }
 

@@ -50,7 +50,9 @@ public static double SHOOT_SECONDS = 12.0;
             }
 
             drive.driveSquares(0.75, 0.75, 0, 0, this::opModeIsActive);
+            recordLeg("0.75 square forward");
             drive.driveSquares(1.8, 0, 0.75, 0, this::opModeIsActive);
+            recordLeg("1.8 squares sideways");
             drive.driveRobotCentric(0, 0, 0);
 
             telemetry.update();
@@ -62,10 +64,10 @@ public static double SHOOT_SECONDS = 12.0;
         // Remember where the robot ended, so TeleopDrive carries on from here.
         field.savePose();
 
-        telemetry.addLine("Spot 2 complete!");
-        telemetry.update();
-
         // Release the camera and its stream so the next OpMode can use them.
         vision.close();
+
+        // Keep how each leg went (and why, if a drive stopped early) on screen until Stop.
+        showResultsUntilStop("Spot 2 complete!");
     }
 }

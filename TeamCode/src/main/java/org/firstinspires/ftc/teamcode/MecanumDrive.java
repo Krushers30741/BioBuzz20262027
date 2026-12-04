@@ -125,6 +125,8 @@ public class MecanumDrive {
     public double lastDriveCutSpeed = 0;
     /** Last driveInches/driveSquares: how far along the line it ended up after the finish creep. */
     public double lastDriveFinalInches = 0;
+    /** Last driveInches/driveSquares: how far it was asked to go (inches). */
+    public double lastDriveTargetInches = 0;
     /** The last Find Square result, kept until the robot app restarts so the next INIT screen can show it. */
     public static String lastDriveReport = "";
 
@@ -396,6 +398,9 @@ public class MecanumDrive {
     public void driveInches(double inches, double forward, double strafe, double turn, BooleanSupplier isActive) {
         if (pinpoint == null) return;
         lastDriveProblem = "";
+        lastDriveTargetInches = inches;
+        lastDriveEndedInches = 0;
+        lastDriveFinalInches = 0;
 
         // Make sure the Pinpoint is working before trusting it (wait up to 1 s if it's still starting).
         long readyBy = System.nanoTime() + 1_000_000_000L;
