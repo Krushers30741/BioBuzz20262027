@@ -50,9 +50,10 @@ public class RobotSettings {
         RobotSettings s = new RobotSettings();
         s.configName = "Robot1";
 
-        // Measured Nov 30: forward pod 193.5 mm RIGHT of center, strafe pod 10 mm FORWARD.
-        s.forwardPodSidewaysMm = 1.0;
-        s.strafePodForwardMm = 16.0;
+        // Measured Dec 4 from the center of the robot: forward pod (right side, rolls front-back)
+        // 190 mm RIGHT of center; sideways pod (left side, turned 90 deg) 2 mm FORWARD of center.
+        s.forwardPodSidewaysMm = -190.0;
+        s.strafePodForwardMm = 2.0;
         // Dec 4 push tests: pushing forward read X -24.85 in, pushing left read Y -25.20 in, so
         // both pods count backward on robot 1. REVERSED flips them.
         s.forwardPodDirection = GoBildaPinpointDriver.EncoderDirection.REVERSED;
