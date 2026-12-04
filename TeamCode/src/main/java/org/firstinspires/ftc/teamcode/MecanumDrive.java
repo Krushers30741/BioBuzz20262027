@@ -76,6 +76,12 @@ public class MecanumDrive {
     // roll = speed * speed / (2 * BRAKE_DECEL). BRAKE_DECEL is how fast it slows with the motors
     // braking, in inches per second per second. Bigger = cuts later. 0 = don't cut early.
     public static double BRAKE_DECEL = 90;
+    // A bad Pinpoint reading can show a speed the robot can't really reach (robot 1, Dec 4: 73 in/s
+    // after 0.2 s, which cut the motors after 0.5 in). Speeds above MAX_TRUSTED_SPEED (in/s) are
+    // ignored for the early cut, and the early cut never happens before EARLIEST_CUT_FRACTION of
+    // the distance (0.5 = halfway).
+    public static double MAX_TRUSTED_SPEED = 60;
+    public static double EARLIEST_CUT_FRACTION = 0.5;
     // After stopping, if the robot is still more than FINISH_TOLERANCE_INCHES off the spot (short
     // or past it), creep back to it at FINISH_POWER for up to FINISH_SECONDS. false = don't.
     public static boolean FINISH_CORRECTION = true;
@@ -447,6 +453,9 @@ public class MecanumDrive {
             double seconds = (System.nanoTime() - startNanos) / 1e9;
             double speed = Math.hypot(pinpoint.getVelX(DistanceUnit.INCH), pinpoint.getVelY(DistanceUnit.INCH));
             double roll = BRAKE_DECEL > 0 ? Math.min(inches, speed * speed / (2 * BRAKE_DECEL)) : 0;
+            if (speed > MAX_TRUSTED_SPEED || moved < inches * EARLIEST_CUT_FRACTION) {
+                roll = 0;   // a speed that can't be real, or too early to cut: drive on
+            }
             lastDriveEndedInches = moved;
             lastDriveSeconds = seconds;
             lastDriveCutSpeed = speed;
