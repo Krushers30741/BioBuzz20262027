@@ -19,6 +19,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
+import org.firstinspires.ftc.robotcore.external.navigation.UnnormalizedAngleUnit;
 
 /**
  * Drives the robot around. Owns the four drive motors and the Control Hub's built-in IMU,
@@ -84,6 +85,16 @@ public class MecanumDrive {
     // driveInches/driveSquares: keep the robot pointed the way it started, using the Pinpoint's
     // heading. Turn power added per degree it has drifted (3 degrees off * 0.02 = 0.06).
     public static double DRIVE_HEADING_KP = 0.02;
+    // driveInches/driveSquares DAMPING: eases off the heading correction while the robot is already
+    // turning back, so it doesn't swing past straight (the "drifts right, then overcorrects left"
+    // wobble). Turn power taken off per degree/second it is turning back. One value per robot, so
+    // robot 2 keeps driving exactly as before (0 = no damping).
+    // HOW TO TUNE (FTC Dashboard -> MecanumDrive, while Find Square runs):
+    //   1. Set DRIVE_HEADING_KP so it corrects firmly (it may swing past a little).
+    //   2. Raise this robot's KD in small steps (0.001 at a time) until the swing past stops.
+    //   3. Too much KD makes it slow and lazy to correct, or jittery: back off one step.
+    public static double DRIVE_HEADING_KD_ROBOT1 = 0.002;
+    public static double DRIVE_HEADING_KD_ROBOT2 = 0.0;
     // driveInches/driveSquares: stay on the straight line it started on. If the robot slides off
     // to one side, push back toward the line: this much power per inch off, at most LINE_MAX.
     // Set HOLD_LINE to false to switch it off (do that if the Pinpoint push test isn't done:
@@ -399,6 +410,7 @@ public class MecanumDrive {
         long startNanos = System.nanoTime();
         double timeoutSec = 1.5 + inches / INCHES_PER_SQUARE * DRIVE_SECONDS_PER_SQUARE;
         double startHeading = pinpoint.getPosition().getHeading(AngleUnit.DEGREES);
+        double kd = driveHeadingKd();
         double power = Math.max(Math.abs(forward), Math.abs(strafe));
         // The direction we mean to travel, on the field: forward/strafe turned by the start heading.
         // (Robot frame: forward = +x, LEFT = +y; a positive strafe power goes RIGHT.)
@@ -459,13 +471,10 @@ public class MecanumDrive {
             if (power > 0 && RAMP_UP_SECONDS > 0 && seconds < RAMP_UP_SECONDS) {
                 scale = Math.min(scale, Math.max(seconds / RAMP_UP_SECONDS, minScale));
             }
-            // Hold the starting heading. Heading goes UP turning LEFT, but a positive turn power
-            // spins the robot RIGHT, so the correction is the opposite sign of the drift.
-            double drift = startHeading - heading;
-            while (drift > 180) drift -= 360;
-            while (drift < -180) drift += 360;
-            double correction = turn != 0 ? turn : -DRIVE_HEADING_KP * drift;
-            correction = Math.max(-HEADING_MAX_CORRECTION, Math.min(HEADING_MAX_CORRECTION, correction));
+            // Hold the starting heading (with damping, see DRIVE_HEADING_KD_ROBOT1/2).
+            double correction = turn != 0
+                    ? Math.max(-HEADING_MAX_CORRECTION, Math.min(HEADING_MAX_CORRECTION, turn))
+                    : headingHoldTurn(startHeading, heading, kd);
             double f = forward * scale, st = strafe * scale;
             if (HOLD_LINE && len > 0) {
                 // How far LEFT of the line we are (inches; negative = right of it).
@@ -515,6 +524,7 @@ public class MecanumDrive {
 
         long giveUp = System.nanoTime() + (long) (FINISH_SECONDS * 1e9);
         double unitF = forward / len, unitS = strafe / len;   // the direction we drove, power 1
+        double kd = driveHeadingKd();
         while (isActive.getAsBoolean() && System.nanoTime() < giveUp) {
             double along = alongLine(start, dirX, dirY);
             lastDriveFinalInches = along;
@@ -522,12 +532,7 @@ public class MecanumDrive {
             if (Math.abs(error) <= FINISH_TOLERANCE_INCHES) break;
             double p = error > 0 ? FINISH_POWER : -FINISH_POWER;
             double heading = pinpoint.getPosition().getHeading(AngleUnit.DEGREES);
-            double drift = startHeading - heading;
-            while (drift > 180) drift -= 360;
-            while (drift < -180) drift += 360;
-            double correction = Math.max(-HEADING_MAX_CORRECTION,
-                    Math.min(HEADING_MAX_CORRECTION, -DRIVE_HEADING_KP * drift));
-            driveRobotCentric(-unitF * p, unitS * p, correction);
+            driveRobotCentric(-unitF * p, unitS * p, headingHoldTurn(startHeading, heading, kd));
         }
         driveRobotCentric(0, 0, 0);
         // Final reading once it has stopped.
@@ -542,6 +547,26 @@ public class MecanumDrive {
     private double alongLine(double[] start, double dirX, double dirY) {
         double[] now = pinpointPosition();
         return dirX * (now[0] - start[0]) + dirY * (now[1] - start[1]);
+    }
+
+    /** The damping gain for whichever robot this is (see DRIVE_HEADING_KD_ROBOT1/2). */
+    private static double driveHeadingKd() {
+        return RobotSettings.forThisRobot().configName.equalsIgnoreCase("Robot2")
+                ? DRIVE_HEADING_KD_ROBOT2 : DRIVE_HEADING_KD_ROBOT1;
+    }
+
+    /**
+     * Turn power to hold startHeading: KP on how far it has drifted, minus KD on how fast it is
+     * already turning back (Pinpoint heading velocity). Heading goes UP turning LEFT, but a positive
+     * turn power spins the robot RIGHT, so the signs are flipped.
+     */
+    private double headingHoldTurn(double startHeading, double heading, double kd) {
+        double drift = startHeading - heading;
+        while (drift > 180) drift -= 360;
+        while (drift < -180) drift += 360;
+        double turningLeftDegPerSec = pinpoint.getHeadingVelocity(UnnormalizedAngleUnit.DEGREES);
+        double correction = -DRIVE_HEADING_KP * drift + kd * turningLeftDegPerSec;
+        return Math.max(-HEADING_MAX_CORRECTION, Math.min(HEADING_MAX_CORRECTION, correction));
     }
 
     /** Stop the drive and leave a message on the Driver Station saying why. */
