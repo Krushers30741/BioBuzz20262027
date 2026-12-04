@@ -238,6 +238,8 @@ public abstract class FTC30741Base extends LinearOpMode implements Clock {
             drive.driveRobotCentric(0, 0, FieldTracker.turnPowerFor(error));
         }
         drive.driveRobotCentric(0, 0, 0);
+        // Later driveSquares legs keep pointing this way (see MecanumDrive.HOLD_ONE_HEADING).
+        drive.holdHeading(targetDeg);
     }
 
     protected void driveForTime(double forward, double strafe, double turn, double seconds) {

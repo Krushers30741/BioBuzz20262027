@@ -98,6 +98,21 @@ public class MecanumDrive {
     // Dec 4: robot 1 tuned to 0.004 on the field.
     public static double DRIVE_HEADING_KD_ROBOT1 = 0.004;
     public static double DRIVE_HEADING_KD_ROBOT2 = 0.0;
+    // driveInches/driveSquares: every leg of an auto holds ONE heading (the way the robot pointed
+    // when the auto started, or the last turnToHeading/pointAt), instead of whatever way it happens
+    // to point when the leg starts. So a twist from one leg doesn't carry into the next.
+    // false = old way (each leg holds its own starting heading).
+    public static boolean HOLD_ONE_HEADING = true;
+    // Before a leg, if the robot is more than this many degrees off the held heading, turn in place
+    // to straighten up first (for at most STRAIGHTEN_SECONDS).
+    public static double STRAIGHTEN_TOLERANCE_DEG = 2.0;
+    public static double STRAIGHTEN_SECONDS = 1.0;
+    public static double STRAIGHTEN_KP = 0.015;       // turn power per degree off
+    public static double STRAIGHTEN_MIN_TURN = 0.12;  // least turn power that still turns the robot
+    public static double STRAIGHTEN_MAX_TURN = 0.4;
+
+    // The heading (degrees) all driveInches legs hold; null = not set yet (the first leg sets it).
+    private Double heldHeadingDeg = null;
     // driveInches/driveSquares: stay on the straight line it started on. If the robot slides off
     // to one side, push back toward the line: this much power per inch off, at most LINE_MAX.
     // Set HOLD_LINE to false to switch it off (do that if the Pinpoint push test isn't done:
@@ -414,10 +429,22 @@ public class MecanumDrive {
             return;
         }
 
+        // Which way to point while driving: the one held heading for the whole auto, straightening
+        // up first if the last leg left the robot twisted (see HOLD_ONE_HEADING).
+        double startHeading = pinpoint.getPosition().getHeading(AngleUnit.DEGREES);
+        boolean useHeld = HOLD_ONE_HEADING && turn == 0;
+        if (useHeld) {
+            if (heldHeadingDeg == null) {
+                heldHeadingDeg = startHeading;
+            } else {
+                straightenTo(heldHeadingDeg, isActive);
+            }
+            startHeading = heldHeadingDeg;
+        }
+
         double[] start = pinpointPosition();
         long startNanos = System.nanoTime();
         double timeoutSec = 1.5 + inches / INCHES_PER_SQUARE * DRIVE_SECONDS_PER_SQUARE;
-        double startHeading = pinpoint.getPosition().getHeading(AngleUnit.DEGREES);
         double kd = driveHeadingKd();
         double power = Math.max(Math.abs(forward), Math.abs(strafe));
         // The direction we mean to travel, on the field: forward/strafe turned by the start heading.
@@ -514,6 +541,39 @@ public class MecanumDrive {
         finishAtSpot(inches, forward, strafe, start, startHeading, dirX, dirY, len, isActive);
         holdingHeading = false;   // next move locks onto its own starting heading
         driveRobotCentric(0, 0, 0);
+        if (HOLD_ONE_HEADING && turn != 0) {
+            // This leg turned on purpose, so later legs hold the way it ended up pointing.
+            pinpoint.update();
+            heldHeadingDeg = pinpoint.getPosition().getHeading(AngleUnit.DEGREES);
+        }
+    }
+
+    /** Make every later driveInches/driveSquares leg hold this heading (degrees, Pinpoint). */
+    public void holdHeading(double headingDeg) {
+        heldHeadingDeg = headingDeg;
+    }
+
+    /**
+     * Turn in place until the robot points within STRAIGHTEN_TOLERANCE_DEG of targetDeg, or
+     * STRAIGHTEN_SECONDS runs out. Heading goes UP turning LEFT; a positive turn power spins RIGHT.
+     */
+    private void straightenTo(double targetDeg, BooleanSupplier isActive) {
+        long giveUp = System.nanoTime() + (long) (STRAIGHTEN_SECONDS * 1e9);
+        while (isActive.getAsBoolean() && System.nanoTime() < giveUp) {
+            pinpoint.update();
+            double error = targetDeg - pinpoint.getPosition().getHeading(AngleUnit.DEGREES);  // + = turn left
+            while (error > 180) error -= 360;
+            while (error < -180) error += 360;
+            if (Math.abs(error) <= STRAIGHTEN_TOLERANCE_DEG) break;
+            double power = Math.max(STRAIGHTEN_MIN_TURN, Math.min(STRAIGHTEN_MAX_TURN, STRAIGHTEN_KP * Math.abs(error)));
+            driveRobotCentric(0, 0, error > 0 ? -power : power);
+        }
+        driveRobotCentric(0, 0, 0);
+        // Let it stop turning before the leg starts.
+        long settleBy = System.nanoTime() + 150_000_000L;
+        while (isActive.getAsBoolean() && System.nanoTime() < settleBy) {
+            pinpoint.update();
+        }
     }
 
     /**
