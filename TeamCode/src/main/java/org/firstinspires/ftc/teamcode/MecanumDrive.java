@@ -131,6 +131,9 @@ public class MecanumDrive {
     public double lastDriveCutSpeed = 0;
     /** Last driveInches/driveSquares: how far along the line it ended up after the finish creep. */
     public double lastDriveFinalInches = 0;
+    /** Last driveInches/driveSquares: heading (deg) at the start, when the motors were cut, and
+     *  once it stopped rolling. Shows WHEN the robot turned: while driving, braking, or creeping. */
+    public double lastDriveStartHeading = 0, lastDriveCutHeading = 0, lastDriveStoppedHeading = 0;
     /** Last driveInches/driveSquares: how far it was asked to go (inches). */
     public double lastDriveTargetInches = 0;
     /** The last Find Square result, kept until the robot app restarts so the next INIT screen can show it. */
@@ -424,6 +427,9 @@ public class MecanumDrive {
         long startNanos = System.nanoTime();
         double timeoutSec = 1.5 + inches / INCHES_PER_SQUARE * DRIVE_SECONDS_PER_SQUARE;
         double startHeading = pinpoint.getPosition().getHeading(AngleUnit.DEGREES);
+        lastDriveStartHeading = startHeading;
+        lastDriveCutHeading = startHeading;
+        lastDriveStoppedHeading = startHeading;
         double kd = driveHeadingKd();
         double power = Math.max(Math.abs(forward), Math.abs(strafe));
         // The direction we mean to travel, on the field: forward/strafe turned by the start heading.
@@ -459,6 +465,7 @@ public class MecanumDrive {
             lastDriveEndedInches = moved;
             lastDriveSeconds = seconds;
             lastDriveCutSpeed = speed;
+            lastDriveCutHeading = heading;
             if (moved + roll >= inches) {
                 break;   // the Pinpoint says we're there (or will be once it rolls to a stop)
             }
@@ -539,6 +546,7 @@ public class MecanumDrive {
             double speed = Math.hypot(pinpoint.getVelX(DistanceUnit.INCH), pinpoint.getVelY(DistanceUnit.INCH));
             if (speed < 1.0) break;
         }
+        lastDriveStoppedHeading = pinpoint.getPosition().getHeading(AngleUnit.DEGREES);
         lastDriveFinalInches = alongLine(start, dirX, dirY);
         if (!FINISH_CORRECTION || len <= 0) return;
 

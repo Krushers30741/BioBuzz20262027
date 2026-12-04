@@ -65,6 +65,10 @@ public static double DRIVE_POWER = 0.3;
             r.append(String.format("\nPinpoint X / Y where it ended: %.1f / %.1f in",
                     odo.getPosition().getX(DistanceUnit.INCH), odo.getPosition().getY(DistanceUnit.INCH)));
             r.append(String.format("\nHeading: %.1f deg", odo.getPosition().getHeading(AngleUnit.DEGREES)));
+            // When did it turn? start -> motors cut (while driving) -> stopped rolling (braking) -> end (creep).
+            r.append(String.format("\nHeading start / cut / stopped / end: %.1f / %.1f / %.1f / %.1f",
+                    drive.lastDriveStartHeading, drive.lastDriveCutHeading, drive.lastDriveStoppedHeading,
+                    odo.getPosition().getHeading(AngleUnit.DEGREES)));
             // Counts for this drive only. 4-bar pods: about 505 per inch, 11,900 for one 23.5 in square.
             r.append(String.format("\nPod counts this drive X / Y: %d / %d",
                     odo.getEncoderX() - drive.lastDriveStartCountX, odo.getEncoderY() - drive.lastDriveStartCountY));
