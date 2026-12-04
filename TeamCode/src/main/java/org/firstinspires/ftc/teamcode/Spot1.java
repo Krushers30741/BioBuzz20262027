@@ -37,9 +37,9 @@ public static double SHOOT_SECONDS = 7.0;
             if(intake!=null) {
                 intake.setPower(0.5);
             }
-            drive.driveSquares(.2, 0.75, 0, 0, this::opModeIsActive);
-           drive.driveSquares(1.75, 0, -0.75, 0, this::opModeIsActive);
-           drive.driveSquares(7, 0.75, 0, 0, this::opModeIsActive);
+            drive.driveSquares(1, 0.75, 0, 0, this::opModeIsActive);
+           drive.driveSquares(4, 0, -0.75, 0, this::opModeIsActive);
+           //drive.driveSquares(7, 0.75, 0, 0, this::opModeIsActive);
 
             if(intake!=null) {
                 intake.setPower(0.0);
