@@ -84,16 +84,19 @@ public class MecanumDrive {
     public static double FINISH_SECONDS = 1.5;
     // driveInches/driveSquares: keep the robot pointed the way it started, using the Pinpoint's
     // heading. Turn power added per degree it has drifted (3 degrees off * 0.02 = 0.06).
-    public static double DRIVE_HEADING_KP = 0.02;
+    // One value per robot (Dec 4: robot 1 tuned to 0.04 on the field; robot 2 stays at 0.02).
+    public static double DRIVE_HEADING_KP_ROBOT1 = 0.04;
+    public static double DRIVE_HEADING_KP_ROBOT2 = 0.02;
     // driveInches/driveSquares DAMPING: eases off the heading correction while the robot is already
     // turning back, so it doesn't swing past straight (the "drifts right, then overcorrects left"
     // wobble). Turn power taken off per degree/second it is turning back. One value per robot, so
     // robot 2 keeps driving exactly as before (0 = no damping).
     // HOW TO TUNE (FTC Dashboard -> MecanumDrive, while Find Square runs):
-    //   1. Set DRIVE_HEADING_KP so it corrects firmly (it may swing past a little).
+    //   1. Set this robot's DRIVE_HEADING_KP_ROBOT1/2 so it corrects firmly (it may swing past a little).
     //   2. Raise this robot's KD in small steps (0.001 at a time) until the swing past stops.
     //   3. Too much KD makes it slow and lazy to correct, or jittery: back off one step.
-    public static double DRIVE_HEADING_KD_ROBOT1 = 0.002;
+    // Dec 4: robot 1 tuned to 0.004 on the field.
+    public static double DRIVE_HEADING_KD_ROBOT1 = 0.004;
     public static double DRIVE_HEADING_KD_ROBOT2 = 0.0;
     // driveInches/driveSquares: stay on the straight line it started on. If the robot slides off
     // to one side, push back toward the line: this much power per inch off, at most LINE_MAX.
@@ -549,10 +552,18 @@ public class MecanumDrive {
         return dirX * (now[0] - start[0]) + dirY * (now[1] - start[1]);
     }
 
+    private static boolean isRobot2() {
+        return RobotSettings.forThisRobot().configName.equalsIgnoreCase("Robot2");
+    }
+
+    /** The heading-hold gain for whichever robot this is (see DRIVE_HEADING_KP_ROBOT1/2). */
+    private static double driveHeadingKp() {
+        return isRobot2() ? DRIVE_HEADING_KP_ROBOT2 : DRIVE_HEADING_KP_ROBOT1;
+    }
+
     /** The damping gain for whichever robot this is (see DRIVE_HEADING_KD_ROBOT1/2). */
     private static double driveHeadingKd() {
-        return RobotSettings.forThisRobot().configName.equalsIgnoreCase("Robot2")
-                ? DRIVE_HEADING_KD_ROBOT2 : DRIVE_HEADING_KD_ROBOT1;
+        return isRobot2() ? DRIVE_HEADING_KD_ROBOT2 : DRIVE_HEADING_KD_ROBOT1;
     }
 
     /**
@@ -565,7 +576,7 @@ public class MecanumDrive {
         while (drift > 180) drift -= 360;
         while (drift < -180) drift += 360;
         double turningLeftDegPerSec = pinpoint.getHeadingVelocity(UnnormalizedAngleUnit.DEGREES);
-        double correction = -DRIVE_HEADING_KP * drift + kd * turningLeftDegPerSec;
+        double correction = -driveHeadingKp() * drift + kd * turningLeftDegPerSec;
         return Math.max(-HEADING_MAX_CORRECTION, Math.min(HEADING_MAX_CORRECTION, correction));
     }
 
