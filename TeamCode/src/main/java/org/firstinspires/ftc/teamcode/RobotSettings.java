@@ -51,8 +51,8 @@ public class RobotSettings {
         s.configName = "Robot1";
 
         // Measured Nov 30: forward pod 193.5 mm RIGHT of center, strafe pod 10 mm FORWARD.
-        s.forwardPodSidewaysMm = -193.5;
-        s.strafePodForwardMm = 10.0;
+        s.forwardPodSidewaysMm = 222;
+        s.strafePodForwardMm = 16.0;
         s.forwardPodDirection = GoBildaPinpointDriver.EncoderDirection.FORWARD;
         s.strafePodDirection = GoBildaPinpointDriver.EncoderDirection.FORWARD;
 
