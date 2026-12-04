@@ -32,14 +32,14 @@ public static double SHOOT_SECONDS = 7.0;
            // Spin up, feed the balls (pausing/kicking on speed dips), then stop - see ShotController.
             if(shooter!=null) {
                 // With field aiming on (FieldSettings.USE_FIELD_AIM), it turns to the hive first.
-                shootAtHive(new ShotController(shooter, conveyor, vision), SHOOT_SECONDS);
+                shootAtHive(new ShotController(shooter, conveyor, vision, intake), SHOOT_SECONDS);
             }
             if(intake!=null) {
                 intake.setPower(0.5);
             }
-
-           drive.driveSquares(2, 0, 0.75, 0, this::opModeIsActive);
-           drive.driveSquares(4, -0.75, 0, 0, this::opModeIsActive);
+            drive.driveSquares(.2, 0.75, 0, 0, this::opModeIsActive);
+           drive.driveSquares(1.75, 0, -0.75, 0, this::opModeIsActive);
+           drive.driveSquares(3.5, 0.75, 0, 0, this::opModeIsActive);
 
             if(intake!=null) {
                 intake.setPower(0.0);

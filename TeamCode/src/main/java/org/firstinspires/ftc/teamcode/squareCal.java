@@ -17,7 +17,7 @@ public static double SHOOT_SECONDS = 7.0;
 
 // Drive power for the one-square test. Change it live in Dashboard under squareCal
 // (try 0.3 to see if the Pinpoint matches the tape at low speed).
-public static double DRIVE_POWER = 0.75;
+public static double DRIVE_POWER = 0.3;
 
     @Override
     public void runOpMode() throws InterruptedException {

@@ -82,7 +82,7 @@ public class TeleopDrive extends FTC30741Base {
         // Drive, outside intake ("Intake"), shooter ("shooter" + "shooter2") and inside intake
         // ("flapper"). Parts missing from the configuration just do nothing (robot 2).
         initOpMode(true, true, true, true, false);
-        shot = new ShotController(shooter, conveyor,vision);
+        shot = new ShotController(shooter, conveyor,vision, intake);
         initOdometry();   // the Pinpoint: where the robot is on the field (see FieldSettings)
 
         panelsTelemetry.debug("Ready - press START");
@@ -103,6 +103,7 @@ public class TeleopDrive extends FTC30741Base {
             shootBalls();
             stopShooting();
             showTelemetry();
+            reverseFlapper();
             checkEndgameWarnings();
         }
     }
@@ -138,18 +139,31 @@ public class TeleopDrive extends FTC30741Base {
         if (intake != null && gamepad1.right_bumper) {
             intake.setDirectionForward();
             intake.setPower(0.5);
-           // conveyor.setDirectionForward();
-           // conveyor.setPower(1.0);
+            //conveyor.setDirectionForward();
+            //conveyor.setPower(1.0);
         }
     }
+    public void reverseShooter() {
+        if (shooter != null && gamepad1.b) {
+            shooter.setDirectionReverse();
+            shooter.setPower(1.0);
+        }
+    }
+    public void reverseFlapper() {
+        if (conveyor != null && gamepad1.a) {
+            conveyor.setDirectionForward();
+            conveyor.setPower(1.0);
+        }
+    }
+
 
     public void reverseIntake() {
         boolean active = gamepad1.right_trigger > 0;
         if (intake != null && active) {
             intake.setDirectionReverse();
             intake.setPower(0.75);
-           conveyor.setDirectionReverse();
-           conveyor.setPower(1.0);
+           //conveyor.setDirectionReverse();
+           //conveyor.setPower(1.0);
             //shooter.setReverseDirection();
             //shooter.setPower(1.0);
             shot.cancel();      // the reverse control owns the conveyor now

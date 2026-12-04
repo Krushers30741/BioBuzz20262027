@@ -33,7 +33,7 @@ public class UtilityShooterDistanceTuner extends FTC30741Base {
 
         initOpMode(false, true, true, true, false);
         initVision();
-        ShotController shot = new ShotController(shooter, conveyor, vision);
+        ShotController shot = new ShotController(shooter, conveyor, vision, intake);
 
         // Shoot at the speed on screen, not from the table, while tuning.
         boolean distanceModeWas = ShotController.USE_DISTANCE_SPEED;

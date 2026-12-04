@@ -143,6 +143,18 @@ public class Shooter {
         PIDFCoefficients c = shooterMotor.getPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER);
         return String.format("P=%.2f I=%.2f D=%.2f F=%.2f", c.p, c.i, c.d, c.f);
     }
+    public void setDirectionReverse() {
+        if (shooterMotor == null) return;
+        shooterMotor.setDirection(DcMotorEx.Direction.FORWARD);
+        shooterMotor2.setDirection(DcMotorEx.Direction.FORWARD);
+    }
+
+    public void setDirectionForward() {
+        if (shooterMotor == null) return;
+        shooterMotor.setDirection(DcMotorEx.Direction.REVERSE);
+        shooterMotor2.setDirection(DcMotorEx.Direction.FORWARD);
+    }
+
 
     public double getTargetVelocity() {
         return targetVelocity;
@@ -203,13 +215,6 @@ public class Shooter {
         }
     }
 
-    public void setReverseDirection(){
-        if (shooterMotor == null) return;
-        shooterMotor.setDirection(DcMotorSimple.Direction.REVERSE);
-        if (shooterMotor2 != null) {
-            shooterMotor2.setDirection(DcMotorSimple.Direction.FORWARD);
-        }
-    }
 
     public void setFloat(){
         if (shooterMotor == null) return;

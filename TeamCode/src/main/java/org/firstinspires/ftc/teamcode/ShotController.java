@@ -74,7 +74,7 @@ public class ShotController {
     private final Shooter shooter;
     private final Conveyor conveyor;
     private final VisionSystem vision;
-
+    private final Intake intake;
     private boolean running = false;       // start() called, not stopped yet
     private boolean feedAllowed = true;    // false = hold the balls (the robot is still aiming)
     private boolean feeding = false;       // conveyor has been started for this shot
@@ -91,10 +91,11 @@ public class ShotController {
     private double shotSpeed = SHOOTER_SPEED;   // the speed picked for this volley
     private double shotDistance = 0;            // camera distance used for it (0 = none)
 
-    public ShotController(Shooter shooter, Conveyor conveyor, VisionSystem vision) {
+    public ShotController(Shooter shooter, Conveyor conveyor, VisionSystem vision, Intake intake) {
         this.shooter = shooter;
         this.conveyor = conveyor;
         this.vision = vision;
+        this.intake = intake;
     }
 
     /**
@@ -115,6 +116,7 @@ public class ShotController {
     public void start(double speed) {
         if (!canShoot()) return;
         shotDistance = 0;
+        shooter.setDirectionForward();
         startAt(speed);
     }
 
@@ -125,6 +127,7 @@ public class ShotController {
         shooter.startVelocitySpinUp(shotSpeed);
         conveyor.setDirectionForward();
         conveyor.setPower(0.0);
+        intake.setPower(0.5);
         running = true;
         feeding = false;
         paused = false;
