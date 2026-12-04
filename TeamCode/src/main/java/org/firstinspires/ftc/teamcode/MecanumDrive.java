@@ -70,7 +70,7 @@ public class MecanumDrive {
     public static double MIN_DRIVE_POWER = 0.2;
     // driveInches/driveSquares: build up to full power over this many seconds instead of jumping
     // straight to it. A hard launch can make the Pinpoint pods skip and read short. 0 = no ramp.
-    public static double RAMP_UP_SECONDS = 0.5;
+    public static double RAMP_UP_SECONDS = 1.0;   // was 0.5; robot 1 turned right on a hard start (Dec 4)
     // driveInches/driveSquares: the robot keeps rolling after the motors stop (about 6 in at 0.75
     // power on robot 2). So cut the motors early by the distance it will roll at its current speed:
     // roll = speed * speed / (2 * BRAKE_DECEL). BRAKE_DECEL is how fast it slows with the motors
