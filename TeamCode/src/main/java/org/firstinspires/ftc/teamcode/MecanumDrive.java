@@ -421,7 +421,7 @@ public class MecanumDrive {
         double kd = driveHeadingKd();
         double power = Math.max(Math.abs(forward), Math.abs(strafe));
         // The direction we mean to travel, on the field: forward/strafe turned by the start heading.
-        // (Robot frame: forward = +x, LEFT = +y; a positive strafe power goes RIGHT.)
+        // (Robot frame: forward = +x, LEFT = +y; a positive strafe argument means go RIGHT.)
         double startRad = Math.toRadians(startHeading);
         double len = Math.hypot(forward, strafe);
         double dirX = 0, dirY = 0;
@@ -496,7 +496,10 @@ public class MecanumDrive {
                 f += robotFwd;
                 st -= robotLeft;   // positive strafe power goes RIGHT
             }
-            driveRobotCentric(-f, st, correction);
+            // driveRobotCentric's strafe is flipped on our robots (like forward): on robot 1 a
+            // positive strafe there went LEFT per the Pinpoint (Dec 4). st here means "+ = right",
+            // so send -st. The HOLD_LINE and wrong-way checks above all use "+ = right".
+            driveRobotCentric(-f, -st, correction);
             if (telemetry != null) {
                 telemetry.addData("Pinpoint status", pinpoint.getDeviceStatus());
                 telemetry.addData("X / Y (in)", "%.1f / %.1f", here[0], here[1]);
@@ -540,7 +543,7 @@ public class MecanumDrive {
             if (Math.abs(error) <= FINISH_TOLERANCE_INCHES) break;
             double p = error > 0 ? FINISH_POWER : -FINISH_POWER;
             double heading = pinpoint.getPosition().getHeading(AngleUnit.DEGREES);
-            driveRobotCentric(-unitF * p, unitS * p, headingHoldTurn(startHeading, heading, kd));
+            driveRobotCentric(-unitF * p, -unitS * p, headingHoldTurn(startHeading, heading, kd));   // see driveInches
         }
         driveRobotCentric(0, 0, 0);
         // Final reading once it has stopped.
