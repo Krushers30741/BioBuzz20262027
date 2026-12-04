@@ -39,8 +39,8 @@ public static double SHOOT_SECONDS = 7.0;
             }
             drive.driveSquares(1, 0.75, 0, 0, this::opModeIsActive);
             recordLeg("1 square forward");
-           drive.driveSquares(4, 0, -0.75, 0, this::opModeIsActive);
-            recordLeg("4 squares sideways");
+           drive.driveSquares(2, 0, -0.75, 0, this::opModeIsActive);
+            recordLeg("2 squares sideways");
            //drive.driveSquares(7, 0.75, 0, 0, this::opModeIsActive);
 
             if(intake!=null) {
