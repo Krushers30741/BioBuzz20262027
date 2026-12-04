@@ -81,6 +81,9 @@ public class MecanumDrive {
     // ignored for the early cut, and the early cut never happens before EARLIEST_CUT_FRACTION of
     // the distance (0.5 = halfway).
     public static double MAX_TRUSTED_SPEED = 60;
+    // driveTicks stops after this many seconds even if a wheel hasn't counted its ticks (a wheel
+    // with an unplugged encoder reads 0 forever). 0 = no time limit.
+    public static double DRIVE_TICKS_TIMEOUT_SECONDS = 5;
     public static double EARLIEST_CUT_FRACTION = 0.5;
     // After stopping, if the robot is still more than FINISH_TOLERANCE_INCHES off the spot (short
     // or past it), creep back to it at FINISH_POWER for up to FINISH_SECONDS. false = don't.
@@ -349,13 +352,27 @@ public class MecanumDrive {
      * until isActive turns false (pass {@code this::opModeIsActive} from your OpMode).
      */
     public void driveTicks(double ticks, double forward, double strafe, double turn, BooleanSupplier isActive) {
+        lastDriveProblem = "";
         // Wheel positions do not start at zero, so remember where each wheel began.
         double[] start = getWheelPositions();
+        long startNanos = System.nanoTime();
         while (isActive.getAsBoolean() && !wheelsTravelled(start, ticks)) {
+            double seconds = (System.nanoTime() - startNanos) / 1e9;
+            if (DRIVE_TICKS_TIMEOUT_SECONDS > 0 && seconds > DRIVE_TICKS_TIMEOUT_SECONDS) {
+                // A wheel that reads 0 (loose encoder cable, hub missing) would otherwise run forever.
+                double[] now = getWheelPositions();
+                stopDrive(String.format("driveTicks timed out after %.1f s. Ticks of %.0f: FL %.0f, FR %.0f, BL %.0f, BR %.0f"
+                                + " (a wheel near 0 = check its encoder cable)", seconds, ticks,
+                        now[0] - start[0], now[1] - start[1], now[2] - start[2], now[3] - start[3]));
+                return;
+            }
             driveRobotCentricHeadingHold(-forward, strafe, turn);
             // telemetry can be null if whoever built this MecanumDrive didn't pass one in.
             if (telemetry != null) {
-                telemetry.addData("front-left ticks", getWheelPositions()[0] - start[0]);
+                double[] now = getWheelPositions();
+                telemetry.addData("Ticks to go", "%.0f", ticks);
+                telemetry.addData("Front-left / front-right ticks", "%.0f / %.0f", now[0] - start[0], now[1] - start[1]);
+                telemetry.addData("Back-left / back-right ticks", "%.0f / %.0f", now[2] - start[2], now[3] - start[3]);
                 telemetry.update();
             }
         }
