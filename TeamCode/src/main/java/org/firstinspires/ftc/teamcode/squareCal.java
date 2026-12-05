@@ -18,6 +18,7 @@ public static double SHOOT_SECONDS = 7.0;
 // Drive power for the one-square test. Change it live in Dashboard under squareCal
 // (try 0.3 to see if the Pinpoint matches the tape at low speed).
 public static double DRIVE_POWER = 0.3;
+public static double TRAVEL_TIME = 5.0;
 
 // true = drive the square by wheel ticks (driveTicks: shows all four wheels, stops after 5 s).
 // false = drive it with the Pinpoint (driveSquares). Switch it live in Dashboard under squareCal.
@@ -46,7 +47,7 @@ public static boolean USE_TICKS = true;
 
         if (opModeIsActive()) {
             if (USE_TICKS) {
-                drive.driveTicks(drive.squares(1), DRIVE_POWER, 0, 0, this::opModeIsActive);
+                drive.driveForTime(DRIVE_POWER, 0, 0, TRAVEL_TIME, this::opModeIsActive);
             } else {
                 drive.driveSquares(1, DRIVE_POWER, 0, 0, this::opModeIsActive);
             }
