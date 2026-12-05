@@ -84,6 +84,20 @@ public class MecanumDrive {
     // driveTicks stops after this many seconds even if a wheel hasn't counted its ticks (a wheel
     // with an unplugged encoder reads 0 forever). 0 = no time limit.
     public static double DRIVE_TICKS_TIMEOUT_SECONDS = 5;
+    // driveTicks STRAIGHTNESS (Dec 5: robot drifted right in driveTicks, nothing was steering it).
+    // 1) Easy start: build up to the asked power over this many seconds instead of jumping to it
+    //    (a hard start turned robot 1 right on Dec 4). Starts at TICKS_RAMP_START of the power. 0 = no ramp.
+    public static double TICKS_RAMP_UP_SECONDS = 0.5;
+    public static double TICKS_RAMP_START = 0.3;
+    // 2) Heading hold with the Control Hub's IMU (not the Pinpoint): on legs that don't turn, it
+    //    keeps the robot pointed the way it was when the leg started. Works on its own, whatever
+    //    HEADING_HOLD_ENABLED says (that one is for TeleOp). Turn power added per degree off.
+    //    If the robot gets WORSE or wiggles hard with this on, set TICKS_HOLD_HEADING false in
+    //    Dashboard: the hub direction in RobotSettings may be wrong (or lower TICKS_HEADING_KP).
+    public static boolean TICKS_HOLD_HEADING = true;
+    public static double TICKS_HEADING_KP = 0.02;
+    public static double TICKS_HEADING_KD = 0.0;
+    public static double TICKS_HEADING_MAX = 0.3;
     public static double EARLIEST_CUT_FRACTION = 0.5;
     // After stopping, if the robot is still more than FINISH_TOLERANCE_INCHES off the spot (short
     // or past it), creep back to it at FINISH_POWER for up to FINISH_SECONDS. false = don't.
@@ -371,6 +385,12 @@ public class MecanumDrive {
         // Wheel positions do not start at zero, so remember where each wheel began.
         double[] start = getWheelPositions();
         long startNanos = System.nanoTime();
+        // Heading hold: only on legs that don't ask for a turn (turn legs are how we aim).
+        boolean holdHeading = TICKS_HOLD_HEADING && Math.abs(turn) < 0.05;
+        double startHeading = getHeadingDegrees();
+        double lastError = 0;
+        double lastSeconds = 0;
+        double headingError = 0;
         while (isActive.getAsBoolean() && !wheelsTravelled(start, ticks)) {
             double seconds = (System.nanoTime() - startNanos) / 1e9;
             if (DRIVE_TICKS_TIMEOUT_SECONDS > 0 && seconds > DRIVE_TICKS_TIMEOUT_SECONDS) {
@@ -381,11 +401,33 @@ public class MecanumDrive {
                         now[0] - start[0], now[1] - start[1], now[2] - start[2], now[3] - start[3]));
                 return;
             }
-            driveRobotCentricHeadingHold(-forward, strafe, turn);
+            // Easy start: TICKS_RAMP_START of the power at first, full power after TICKS_RAMP_UP_SECONDS.
+            double scale = 1.0;
+            if (TICKS_RAMP_UP_SECONDS > 0 && seconds < TICKS_RAMP_UP_SECONDS) {
+                scale = TICKS_RAMP_START + (1.0 - TICKS_RAMP_START) * seconds / TICKS_RAMP_UP_SECONDS;
+            }
+            double correction = 0;
+            if (holdHeading) {
+                // How far it has turned since the leg started, -180..180. IMU heading goes UP when
+                // the robot turns LEFT, and positive turn power spins it RIGHT, so the correction
+                // has the opposite sign: drifting right (heading going down) adds left turn.
+                headingError = startHeading - getHeadingDegrees();
+                while (headingError > 180) headingError -= 360;
+                while (headingError < -180) headingError += 360;
+                double dt = seconds - lastSeconds;
+                double turningRate = dt > 0 ? (headingError - lastError) / dt : 0;
+                lastError = headingError;
+                lastSeconds = seconds;
+                correction = -(TICKS_HEADING_KP * headingError + TICKS_HEADING_KD * turningRate);
+                correction = Math.max(-TICKS_HEADING_MAX, Math.min(TICKS_HEADING_MAX, correction));
+            }
+            // driveRobotCentric flips forward, so -forward here means forward + = forward (as before).
+            driveRobotCentric(-forward * scale, strafe * scale, turn * scale + correction);
             // telemetry can be null if whoever built this MecanumDrive didn't pass one in.
             if (telemetry != null) {
                 double[] now = getWheelPositions();
                 telemetry.addData("Ticks to go", "%.0f", ticks);
+                telemetry.addData("Heading off by (deg)", holdHeading ? String.format("%.1f", -headingError) : "not holding (turn leg or off)");
                 telemetry.addData("Front-left / front-right ticks", "%.0f / %.0f", now[0] - start[0], now[1] - start[1]);
                 telemetry.addData("Back-left / back-right ticks", "%.0f / %.0f", now[2] - start[2], now[3] - start[3]);
                 telemetry.update();
