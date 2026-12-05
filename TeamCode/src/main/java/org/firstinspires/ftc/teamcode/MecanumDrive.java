@@ -139,6 +139,7 @@ public class MecanumDrive {
     public double lastDriveStartHeading = 0, lastDriveCutHeading = 0, lastDriveStoppedHeading = 0;
     /** Last driveInches/driveSquares: how far it was asked to go (inches). */
     public double lastDriveTargetInches = 0;
+    public static int square = 450;
     /** The last Find Square result, kept until the robot app restarts so the next INIT screen can show it. */
     public static String lastDriveReport = "";
 
@@ -407,7 +408,7 @@ public class MecanumDrive {
 
     /** Wheel ticks for a number of squares. Only used when there's no Pinpoint (see driveSquares). */
     public double squares(double numOfSquares) {
-        return 1100 * numOfSquares;
+        return square * numOfSquares;
     }
 
     /** Lets driveSquares / driveInches measure with the Pinpoint. null = count wheel ticks instead. */

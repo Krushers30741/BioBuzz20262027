@@ -145,8 +145,8 @@ public class Shooter {
     }
     public void setDirectionReverse() {
         if (shooterMotor == null) return;
-        shooterMotor.setDirection(DcMotorEx.Direction.FORWARD);
-        shooterMotor2.setDirection(DcMotorEx.Direction.FORWARD);
+        shooterMotor.setDirection(DcMotorEx.Direction.REVERSE);
+        shooterMotor2.setDirection(DcMotorEx.Direction.REVERSE);
     }
 
     public void setDirectionForward() {
@@ -209,9 +209,9 @@ public class Shooter {
     // If only shooter2 fights shooter, swap REVERSE and FORWARD on the shooter2 lines only.
     public void setForwardDirection(){
         if (shooterMotor == null) return;
-        shooterMotor.setDirection(DcMotorSimple.Direction.FORWARD);
+        shooterMotor.setDirection(DcMotorSimple.Direction.REVERSE);
         if (shooterMotor2 != null) {
-            shooterMotor2.setDirection(DcMotorSimple.Direction.REVERSE);
+            shooterMotor2.setDirection(DcMotorSimple.Direction.FORWARD);
         }
     }
 

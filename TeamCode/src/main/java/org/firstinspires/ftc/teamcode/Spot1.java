@@ -37,13 +37,27 @@ public static double SHOOT_SECONDS = 7.0;
             if(intake!=null) {
                 intake.setPower(0.5);
             }
-            drive.driveTicks(drive.squares(0.3), 0.3, 0, 0, this::opModeIsActive);
+           /* drive.driveTicks(drive.squares(0.3), 0.3, 0, 0, this::opModeIsActive);
             recordLeg("0.5 square forward");
            drive.driveTicks(drive.squares(1), 0, -0.3, 0, this::opModeIsActive);
             recordLeg("1.5 squares sideways");
-           // drive.driveTicks(drive.driveSquares(.25, 0, 0,0));
+            drive.driveTicks(drive.squares(0.25), 0, 0,0);
             drive.driveTicks(drive.squares(3.5), 0.3, 0, 0, this::opModeIsActive);
-            recordLeg("3.5 squares forward");
+            recordLeg("3.5 squares forward"); */
+            drive.driveTicks(drive.squares(.3), 0, 0,-.3, this::opModeIsActive);
+            //align
+            drive.driveTicks(drive.squares(1), .3, 0,0, this::opModeIsActive);
+            //get off the wall
+            drive.driveTicks(drive.squares(.2), 0, 0,-.3, this::opModeIsActive);
+            //align
+            drive.driveTicks(drive.squares(3), 0, -.5,0, this::opModeIsActive);
+            //strafe sideways
+            drive.driveTicks(drive.squares(.01), 0, 0,.3, this::opModeIsActive);
+            //align
+            drive.driveTicks(drive.squares(4.5), .3, 0,0, this::opModeIsActive);
+            //forward to park
+            drive.driveTicks(drive.squares(.1), 0, 0,-.3, this::opModeIsActive);
+            //align
 
             if(intake!=null) {
                 intake.setPower(0.0);
