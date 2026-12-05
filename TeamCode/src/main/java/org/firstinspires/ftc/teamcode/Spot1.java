@@ -37,11 +37,12 @@ public static double SHOOT_SECONDS = 7.0;
             if(intake!=null) {
                 intake.setPower(0.5);
             }
-            drive.driveForTime(.3, 0, 0, 0.5, this::opModeIsActive);
+            drive.driveTicks(drive.squares(0.3), 0.3, 0, 0, this::opModeIsActive);
             recordLeg("0.5 square forward");
-           drive.driveForTime(0, -.3, 0, 1.5, this::opModeIsActive);
+           drive.driveTicks(drive.squares(1), 0, -0.3, 0, this::opModeIsActive);
             recordLeg("1.5 squares sideways");
-            drive.driveForTime(.3, 0, 0, 3.5, this::opModeIsActive);
+           // drive.driveTicks(drive.driveSquares(.25, 0, 0,0));
+            drive.driveTicks(drive.squares(3.5), 0.3, 0, 0, this::opModeIsActive);
             recordLeg("3.5 squares forward");
 
             if(intake!=null) {

@@ -37,7 +37,7 @@ public class ShotController {
 
     // Target wheel speed in ticks/second. Used when USE_DISTANCE_SPEED is false, or when the
     // camera can't see one of our alliance's tags.
-    public static double SHOOTER_SPEED = 1290;   // was 1280 (best backed up to the wall in front of the hive, Dec 1); +10 on Dec 4
+    public static double SHOOTER_SPEED = 800;  // was 1280 (best backed up to the wall in front of the hive, Dec 1); +10 on Dec 4
 
     // ---- Speed from distance ----
     // Turn this on once SHOOTER_TABLE below has real, tuned numbers in it.
