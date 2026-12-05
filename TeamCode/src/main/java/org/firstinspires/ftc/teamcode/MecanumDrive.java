@@ -340,6 +340,20 @@ public class MecanumDrive {
     }
 
     /**
+     * Drives for a set time, then stops. Same directions as driveTicks: forward + = forward,
+     * strafe and turn as driveTicks takes them, with the same heading hold while not turning.
+     * Pass {@code this::opModeIsActive} from your OpMode so Stop works.
+     */
+    public void driveForTime(double forward, double strafe, double turn, double seconds, BooleanSupplier isActive) {
+        long endNanos = System.nanoTime() + (long) (seconds * 1e9);
+        while (isActive.getAsBoolean() && System.nanoTime() < endNanos) {
+            driveRobotCentricHeadingHold(-forward, strafe, turn);
+        }
+        holdingHeading = false;   // next move locks onto its own starting heading
+        driveRobotCentric(0, 0, 0);
+    }
+
+    /**
      * Old signature: kept so existing code compiles. It cannot see the Stop button, so prefer
      * the version below that takes isActive.
      */

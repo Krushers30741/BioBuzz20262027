@@ -8,7 +8,7 @@ import org.firstinspires.ftc.teamcode.FTC30741Base;
  * EXERCISE 3: Drive a Square Path
  *
  * Your job: make the robot drive in a square and end up back close to where it started -
- * without ever turning! You'll do this purely by strafing, using driveForTime(...) from
+ * without ever turning! You'll do this purely by strafing, using drive.driveForTime(...) from
  * Exercise 2.
  *
  * A square has 4 equal sides. Think about which direction the robot needs to move for each
@@ -43,16 +43,16 @@ public class Exercise3_SquarePath extends FTC30741Base {
         // bigger or smaller by changing one number up top instead of four numbers below.
 
         // TODO 1: Side 1 - drive forward for SECONDS_PER_SIDE.
-        driveForTime(1, 0, 0, SECONDS_PER_SIDE);
+        drive.driveForTime(1, 0, 0, SECONDS_PER_SIDE, this::opModeIsActive);
 
         // TODO 2: Side 2 - strafe right for SECONDS_PER_SIDE.
-        driveForTime(0, 1, 0, SECONDS_PER_SIDE);
+        drive.driveForTime(0, 1, 0, SECONDS_PER_SIDE, this::opModeIsActive);
 
         // TODO 3: Side 3 - drive backward for SECONDS_PER_SIDE.
-        driveForTime(-1, 0, 0, SECONDS_PER_SIDE);
+        drive.driveForTime(-1, 0, 0, SECONDS_PER_SIDE, this::opModeIsActive);
 
         // TODO 4: Side 4 - strafe left for SECONDS_PER_SIDE.
-        driveForTime(0, -1, 0, SECONDS_PER_SIDE);
+        drive.driveForTime(0, -1, 0, SECONDS_PER_SIDE, this::opModeIsActive);
 
         telemetry.addLine("Exercise 3 complete! Did the robot end up back near start?");
         telemetry.update();
