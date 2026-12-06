@@ -127,6 +127,7 @@ public class ShotController {
         shooter.startVelocitySpinUp(shotSpeed);
         conveyor.setDirectionForward();
         conveyor.setPower(0.0);
+        intake.setDirectionForward();
         intake.setPower(0.5);
         running = true;
         feeding = false;

@@ -37,7 +37,7 @@ public class MecanumDrive {
 
     // ---- Heading hold (keeps the robot pointed the same way while driving straight/strafing) ----
     // Turn it on/off live in FTC Dashboard (Configuration -> MecanumDrive).
-    public static boolean HEADING_HOLD_ENABLED = false;
+    public static boolean HEADING_HOLD_ENABLED = true;
     // Turn power added per degree of heading error. 5 degrees off * 0.02 = 0.1 turn power.
     // Too small = still drifts. Too big = the robot wobbles side to side.
     public static double HEADING_KP = 0.02;

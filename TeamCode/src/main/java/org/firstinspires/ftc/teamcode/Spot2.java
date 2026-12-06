@@ -51,7 +51,7 @@ public static double SHOOT_SECONDS = 12.0;
 
             drive.driveSquares(0.75, 0.5, 0, 0, this::opModeIsActive);
             recordLeg("0.75 square forward");
-            drive.driveSquares(1.8, 0, -0.5, 0, this::opModeIsActive);
+            drive.driveSquares(2, 0, -0.5, 0, this::opModeIsActive);
             recordLeg("1.8 squares sideways");
             drive.driveRobotCentric(0, 0, 0);
 
