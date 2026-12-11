@@ -155,7 +155,9 @@ public class TeleopDrive extends FTC30741Base {
             conveyor.setPower(1.0);
         }
     }
-
+public void FlowerFlapper(){
+        if(flowerServo)
+}
 
     public void reverseIntake() {
         boolean active = gamepad1.right_trigger > 0;
