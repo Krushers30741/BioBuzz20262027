@@ -158,7 +158,7 @@ public class TeleopDrive extends FTC30741Base {
     }
 
     public void runFlowerFlapper() {
-        if (flowerFlapper != null && gamepad1.xWasPressed()) {
+        if (flowerFlapper != null && gamepad1.x) {
             flowerFlapper.setPosition(1);
         }
         else
