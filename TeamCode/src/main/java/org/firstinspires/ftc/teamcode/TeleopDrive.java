@@ -158,7 +158,10 @@ public class TeleopDrive extends FTC30741Base {
     }
 
     public void runFlowerFlapper() {
-        if (flowerFlapper != null && gamepad1.x) {
+        if (flowerFlapper == null) {
+            return;   // not set up in initOpMode
+        }
+        if (gamepad1.x) {
             flowerFlapper.setPosition(1);
         }
         else
@@ -267,6 +270,14 @@ public class TeleopDrive extends FTC30741Base {
         boolean reversing = gamepad1.right_trigger > 0;
         panelsTelemetry.addData("Outside intake", reversing ? "REVERSE" : (gamepad1.right_bumper ? "ON" : "off"));
         panelsTelemetry.addData("Inside intake", reversing ? "REVERSE" : (shot.isFeeding() ? "ON" : "off"));
+        // Flower flapper: "NOT FOUND" = no Servo named "FlowerFlapper" in the robot config.
+        if (flowerFlapper != null && flowerFlapper.isOnRobot()) {
+            panelsTelemetry.addData("Flower flapper", String.format("found, set to %.2f, X %s",
+                    flowerFlapper.getLastPosition(), gamepad1.x ? "held" : "not held"));
+        } else {
+            panelsTelemetry.addData("Flower flapper", "NOT FOUND (needs a Servo named FlowerFlapper in the config), X "
+                    + (gamepad1.x ? "held" : "not held"));
+        }
 
         // Where the robot thinks it is. Use "hive distance" to fill in FieldSettings.FIELD_SPEED_TABLE.
         panelsTelemetry.addData("alliance", FieldSettings.alliance);

@@ -82,7 +82,7 @@ public abstract class FTC30741Base extends LinearOpMode implements Clock {
             telemetry.addLine("No \"colorSensor\" on this robot - skipping the color sensor");
         }
         if (flowerFlapper != null && !flowerFlapper.isOnRobot()) {
-            telemetry.addLine("No \"flower flapper\" on this robot - skipping the color sensor");
+            telemetry.addLine("No \"FlowerFlapper\" servo on this robot - skipping the flower flapper");
         }
         // Which robot's numbers (pods, camera, hub) are in use - see RobotSettings.java.
         telemetry.addLine(RobotSettings.describe());
