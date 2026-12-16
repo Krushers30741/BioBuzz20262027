@@ -1,7 +1,10 @@
 package org.firstinspires.ftc.teamcode;
 
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+
+import org.firstinspires.ftc.robotcore.external.Telemetry;
 
 /**
  * Outside intake: one motor named "Intake" in the robot configuration (Expansion Hub 0).
@@ -11,31 +14,23 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
  */
 public class FlowerFlapper {
 
-    private final DcMotorEx flowerServo;   // null when this robot has no intake
+    private final Servo flowerServo;   // null when this robot has no intake
 
-    public FlowerFlapper(HardwareMap hardwareMap) {
+    public FlowerFlapper(HardwareMap hardwareMap, Telemetry telemetry) {
         // tryGet gives back null (instead of crashing) when the name is not in the configuration.
-       flowerServo = hardwareMap.tryGet(DcMotorEx.class, "FlowerFlapper"); //Expansion Hub 0
-        setDirectionForward();   // start out pulling in, even in OpModes that never set a direction
+        flowerServo = hardwareMap.tryGet(Servo.class, "FlowerFlapper"); //Expansion Hub 0
+        if (flowerServo != null) {   // no intake on this robot
+            flowerServo.setPosition(0);
+        }
     }
 
     public boolean isOnRobot() {
         return flowerServo != null;
     }
 
-    public void setPower(double power) {
+    public void setPosition(double position) {
         if (flowerServo == null) return;   // no intake on this robot
-        flowerServo.setPower(power);
-    }
-
-    // Flipped Nov 30: the outside intake was spinning backward, so "forward" (pull in) is REVERSE.
-    public void setDirectionReverse() {
-        if (flowerServo == null) return;
-        flowerServo.setDirection(DcMotorEx.Direction.FORWARD);
-    }
-
-    public void setDirectionForward() {
-        if (flowerServo == null) return;
-        flowerServo.setDirection(DcMotorEx.Direction.REVERSE);
+        flowerServo.setPosition(position);
     }
 }
+

@@ -81,7 +81,7 @@ public class TeleopDrive extends FTC30741Base {
 
         // Drive, outside intake ("Intake"), shooter ("shooter" + "shooter2") and inside intake
         // ("flapper"). Parts missing from the configuration just do nothing (robot 2).
-        initOpMode(true, true, true, true, false);
+        initOpMode(true, true, true, true, false, true);
         shot = new ShotController(shooter, conveyor,vision, intake);
         initOdometry();   // the Pinpoint: where the robot is on the field (see FieldSettings)
 
@@ -105,6 +105,7 @@ public class TeleopDrive extends FTC30741Base {
             showTelemetry();
             reverseFlapper();
             checkEndgameWarnings();
+            runFlowerFlapper();
         }
     }
 
@@ -155,9 +156,14 @@ public class TeleopDrive extends FTC30741Base {
             conveyor.setPower(1.0);
         }
     }
-public void FlowerFlapper(){
-        if(flowerServo)
-}
+
+    public void runFlowerFlapper() {
+        if (flowerFlapper != null && gamepad1.xWasPressed()) {
+            flowerFlapper.setPosition(1);
+        }
+        else
+            flowerFlapper.setPosition(0.1);
+    }
 
     public void reverseIntake() {
         boolean active = gamepad1.right_trigger > 0;

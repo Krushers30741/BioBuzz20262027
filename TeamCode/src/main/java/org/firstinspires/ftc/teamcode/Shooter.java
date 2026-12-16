@@ -145,7 +145,7 @@ public class Shooter {
     }
     public void setDirectionReverse() {
         if (shooterMotor == null) return;
-        shooterMotor.setDirection(DcMotorEx.Direction.REVERSE);
+        shooterMotor.setDirection(DcMotorEx.Direction.FORWARD);
         shooterMotor2.setDirection(DcMotorEx.Direction.REVERSE);
     }
 

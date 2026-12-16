@@ -27,6 +27,7 @@ public abstract class FTC30741Base extends LinearOpMode implements Clock {
     protected VisionSystem vision;
     protected Conveyor conveyor;
     protected ColorSensor colorSensor;
+    protected FlowerFlapper flowerFlapper;
 
     /**
      * @param useDrive       whether to build the mecanum drivetrain (see {@link MecanumDrive})
@@ -40,7 +41,7 @@ public abstract class FTC30741Base extends LinearOpMode implements Clock {
      * nothing, and the Driver Station shows which ones are missing. The drive is NOT optional:
      * every robot needs leftFront, leftBack, rightFront and rightBack.</p>
      */
-    public void initOpMode(boolean useDrive, boolean useIntake, boolean useShooter, boolean useConveyor, boolean useColorSensor) {
+    public void initOpMode(boolean useDrive, boolean useIntake, boolean useShooter, boolean useConveyor, boolean useColorSensor, boolean useflowerFlapper) {
         if (useDrive) {
             drive = new MecanumDrive(hardwareMap, telemetry);
         }
@@ -61,6 +62,10 @@ public abstract class FTC30741Base extends LinearOpMode implements Clock {
             colorSensor = new ColorSensor(hardwareMap, telemetry);
         }
 
+        if (useflowerFlapper) {
+            flowerFlapper = new FlowerFlapper(hardwareMap, telemetry);
+        }
+
         // Say which optional parts this robot doesn't have, so nobody wonders why they don't move.
         if (intake != null && !intake.isOnRobot()) {
             telemetry.addLine("No \"Intake\" on this robot - skipping the outside intake");
@@ -76,18 +81,28 @@ public abstract class FTC30741Base extends LinearOpMode implements Clock {
         if (colorSensor != null && !colorSensor.isOnRobot()) {
             telemetry.addLine("No \"colorSensor\" on this robot - skipping the color sensor");
         }
+        if (flowerFlapper != null && !flowerFlapper.isOnRobot()) {
+            telemetry.addLine("No \"flower flapper\" on this robot - skipping the color sensor");
+        }
         // Which robot's numbers (pods, camera, hub) are in use - see RobotSettings.java.
         telemetry.addLine(RobotSettings.describe());
         telemetry.addLine("Robot Init Complete");
         telemetry.update();
     }
 
-    /**
-     * Sets up the webcam and AprilTag detector (see {@link VisionSystem}). Call this once, in
-     * addition to , in any OpMode that needs to see
-     * AprilTags. Kept separate from initOpMode so OpModes that don't use the camera don't pay
-     * for starting it up.
-     */
+    public void initOpMode(boolean useDrive) {
+        initOpMode(useDrive, false,false,false,false,false);
+    }
+
+    public void initOpMode(boolean useDrive, boolean useIntake, boolean useShooter, boolean useConveyor, boolean useColorSensor) {
+        initOpMode(useDrive, useIntake,useShooter,useConveyor,useColorSensor,false);
+    }
+        /**
+         * Sets up the webcam and AprilTag detector (see {@link VisionSystem}). Call this once, in
+         * addition to , in any OpMode that needs to see
+         * AprilTags. Kept separate from initOpMode so OpModes that don't use the camera don't pay
+         * for starting it up.
+         */
     protected void initVision() {
         vision = new VisionSystem(hardwareMap);
     }
